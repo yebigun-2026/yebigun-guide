@@ -1,0 +1,25 @@
+# 편집기 공통 설정 (VS Code 등에서 자동 적용)
+root = true
+
+[*]
+charset = utf-8
+end_of_line = lf
+insert_final_newline = true
+indent_style = space
+indent_size = 2
+trim_trailing_whitespace = true
+
+[*.{bat,cmd}]
+end_of_line = crlf
+
+# PowerShell 은 한글이 깨지지 않도록 BOM 포함 UTF-8 + CRLF
+[*.ps1]
+charset = utf-8-bom
+end_of_line = crlf
+indent_size = 4
+
+[*.py]
+indent_size = 4
+
+[*.md]
+trim_trailing_whitespace = false

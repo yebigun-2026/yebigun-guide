@@ -1,0 +1,32 @@
+# ── 웹 (설치·빌드하면 다시 생기는 것) ─────────────
+node_modules/
+dist/
+.vite/
+*.local
+
+# ── 로컬 AI (용량이 커서 제외: '1_처음_설치.bat' 이 다시 받음) ──
+ai/runtime/
+ai/gguf/
+ai/store/
+ai/downloads/
+ai/*.log
+ai/*.pid
+
+# ── 기타 ─────────────────────────────────────────
+*.log
+.env
+.env.*
+__pycache__/
+*.pyc
+.DS_Store
+Thumbs.db
+desktop.ini
+~$*
+.idea/
+
+# ── 이전 디자인 보관본 (내 PC에만 보관, 저장소 제외) ──
+design-backup/
+
+# ── 최초 업로드용 (팀원에게는 필요 없음) ──
+GitHub_올리기.bat
+scripts/github-push.ps1

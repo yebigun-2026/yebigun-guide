@@ -1,0 +1,36 @@
+{
+  "_comment": "★ 보상 기준 데이터 (시연용). 공식 공고를 확인한 뒤 이 파일의 숫자만 바꾸면 화면 전체에 반영됩니다.",
+  "meta": {
+    "label": "공모전 시연용 기준값",
+    "basedOn": "언론 보도 수준의 대략적 수치를 바탕으로 한 시연용 가정값 (공식 확정 금액 아님)",
+    "updatedAt": "2026-10-26",
+    "hoursPerDay": 8,
+    "minimumWageHourly": 10320,
+    "minimumWageLabel": "2026년 최저시급"
+  },
+  "programs": [
+    {
+      "id": "short",
+      "name": "단기 상비예비군",
+      "dailyRate": 100000,
+      "minDays": 1,
+      "maxDays": 30,
+      "defaultDays": 15,
+      "quickDays": [7, 15, 30]
+    },
+    {
+      "id": "long",
+      "name": "장기 상비예비군",
+      "dailyRate": 150000,
+      "minDays": 1,
+      "maxDays": 180,
+      "defaultDays": 60,
+      "quickDays": [30, 60, 90, 180]
+    }
+  ],
+  "fun": [
+    { "id": "chicken", "label": "치킨", "unit": "마리", "price": 23000 },
+    { "id": "coffee", "label": "아메리카노", "unit": "잔", "price": 4700 },
+    { "id": "rent", "label": "월세(60만원 가정)", "unit": "개월", "price": 600000 }
+  ]
+}

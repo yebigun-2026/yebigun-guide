@@ -1,0 +1,28 @@
+{
+  "name": "hidden-benefits-yebigun",
+  "private": true,
+  "version": "0.1.0",
+  "type": "module",
+  "description": "예비군 길잡이 - 2026 예비전력분야 혁신 아이디어 공모전 서비스 부문 시연용 프로토타입",
+  "scripts": {
+    "dev": "vite",
+    "build": "vite build",
+    "preview": "vite preview",
+    "demo": "vite build && vite preview --open",
+    "regs": "python scripts/build_regulations.py data-src/훈령 src/data/regulations.json",
+    "ai:setup": "powershell -NoProfile -ExecutionPolicy Bypass -File ai/setup-ai.ps1",
+    "ai:start": "powershell -NoProfile -ExecutionPolicy Bypass -File ai/start-ai.ps1",
+    "ai:stop": "powershell -NoProfile -ExecutionPolicy Bypass -File ai/stop-ai.ps1"
+  },
+  "dependencies": {
+    "lucide-react": "^0.511.0",
+    "react": "^19.1.0",
+    "react-dom": "^19.1.0"
+  },
+  "devDependencies": {
+    "@tailwindcss/vite": "^4.1.8",
+    "@vitejs/plugin-react": "^4.5.0",
+    "tailwindcss": "^4.1.8",
+    "vite": "^6.3.5"
+  }
+}

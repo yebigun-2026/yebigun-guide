@@ -1,0 +1,21 @@
+# 카카오 Kanana 1.5 8B Instruct (Apache 2.0) — 예비군 훈령 상담용 설정
+# setup-ai.ps1 이 이 파일로 'kanana-yebigun' 모델을 만듭니다.
+FROM ./gguf/kanana-1.5-8b-instruct-2505.Q4_K_M.gguf
+
+# Llama 3 계열 대화 형식 (Kanana 1.5 공식 chat template 과 동일한 구조)
+TEMPLATE """{{- range $i, $_ := .Messages }}
+{{- $last := eq (len (slice $.Messages $i)) 1 }}<|start_header_id|>{{ .Role }}<|end_header_id|>
+
+{{ .Content }}<|eot_id|>
+{{- if and $last (ne .Role "assistant") }}<|start_header_id|>assistant<|end_header_id|>
+
+{{ end }}
+{{- end }}"""
+
+PARAMETER stop "<|eot_id|>"
+PARAMETER stop "<|end_of_text|>"
+PARAMETER stop "<|start_header_id|>"
+# 6GB 그래픽카드에 모델 + 대화 내용이 함께 올라가도록 문맥 길이 3072 (src/data/llm.json, ai/config.ps1 과 같게)
+PARAMETER num_ctx 3072
+PARAMETER temperature 0.2
+PARAMETER repeat_penalty 1.1

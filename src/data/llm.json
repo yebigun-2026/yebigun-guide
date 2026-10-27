@@ -1,0 +1,11 @@
+{
+  "_comment": "로컬 AI 설정. numCtx 는 ai/config.ps1 의 $NumCtx 와 같아야 모델이 다시 로드되지 않습니다. 웹 → /ollama (Vite 프록시) → 127.0.0.1:11435 (프로젝트 안의 Ollama). 모델을 바꾸려면 ai/Modelfile 과 model 값을 함께 수정하세요.",
+  "baseUrl": "/ollama",
+  "model": "kanana-yebigun",
+  "modelLabel": "카카오 Kanana 1.5 8B",
+  "temperature": 0.2,
+  "numCtx": 3072,
+  "topK": 5,
+  "maxContextChars": 2800,
+  "rewriteQuery": true
+}
