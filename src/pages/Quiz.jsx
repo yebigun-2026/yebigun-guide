@@ -27,8 +27,18 @@ export default function Quiz({ step, answers, direction, onAnswer, onBack, onNex
     <div className="flex flex-1 flex-col">
       <TopBar
         onBack={onBack}
-        title={`${step} / ${questions.length}`}
-        right={<span className="pr-2 text-xs font-semibold text-navy-300">약 {Math.max(10, 30 - (step - 1) * 10)}초</span>}
+        title="내 혜택 찾기"
+        right={
+          // 진행 단계: 점 3개 + 남은 시간 (경로 줄에 '1 / 3' 숫자 대신)
+          <span className="flex items-center gap-2 pr-2 text-[12px] font-semibold text-navy-500" aria-label={`질문 ${questions.length}개 중 ${step}번째`}>
+            <span className="flex gap-1" aria-hidden="true">
+              {questions.map((x, i) => (
+                <span key={x.id} className={`h-1.5 rounded-full transition-all ${i < step ? 'w-4 bg-brand-500' : 'w-1.5 bg-navy-300/50'}`} />
+              ))}
+            </span>
+            약 {Math.max(10, 30 - (step - 1) * 10)}초
+          </span>
+        }
       />
       <div className="mx-auto w-full max-w-4xl px-4 pt-4 lg:px-8 lg:pt-10">
         <div className="h-1.5 overflow-hidden bg-brand-100">

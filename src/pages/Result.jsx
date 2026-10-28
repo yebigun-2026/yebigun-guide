@@ -6,7 +6,8 @@ import { benefits, conditions, OFFICIAL_URL } from '../data/content.js'
 import rewards from '../data/rewards.json'
 import { getRecommendation } from '../lib/recommend.js'
 import { manwon, number, won } from '../lib/format.js'
-import { downloadReminder, shareText } from '../lib/share.js'
+import { downloadReminder } from '../lib/share.js'
+import ShareQR from '../components/ShareQR.jsx'
 
 export default function Result({ answers, onBack, onRestart, onSimulator }) {
   const rec = useMemo(() => getRecommendation(answers), [answers])
@@ -15,16 +16,9 @@ export default function Result({ answers, onBack, onRestart, onSimulator }) {
   const [toast, setToast] = useState('')
   const clearToast = useCallback(() => setToast(''), [])
 
-  const share = async () => {
-    const text = [
-      `[예비군 길잡이] ${persona.headline.replace('\n', ' ')}`,
-      `나에게 맞는 활동: ${primary.name}`,
-      `예상 보상(시연 기준): 최대 ${manwon(primary.maxReward)}`,
-      '※ 공모전 시연용 프로토타입',
-    ].join('\n')
-    const r = await shareText({ title: '예비군 길잡이', text })
-    if (r === 'copied') setToast('결과 문구를 복사했어요. 친구에게 보내보세요!')
-  }
+  // 친구에게 공유 → QR 코드 (휴대폰 카메라로 찍으면 첫 화면이 열림)
+  const [qrOpen, setQrOpen] = useState(false)
+  const share = () => setQrOpen(true)
 
   const sections = {
     programs: <ProgramsSection key="programs" rec={rec} onSimulator={onSimulator} />,
@@ -39,8 +33,8 @@ export default function Result({ answers, onBack, onRestart, onSimulator }) {
         onBack={onBack}
         title="나의 혜택 결과"
         right={
-          <button onClick={share} className="grid size-10 place-items-center rounded-full text-navy-700 active:bg-navy-900/5" aria-label="결과 공유">
-            <Icon name="Share2" size={20} />
+          <button onClick={share} className="grid size-10 place-items-center rounded-full text-navy-700 active:bg-navy-900/5" aria-label="친구에게 QR로 공유">
+            <Icon name="QrCode" size={20} />
           </button>
         }
       />
@@ -114,7 +108,7 @@ export default function Result({ answers, onBack, onRestart, onSimulator }) {
               setToast('캘린더 알림 파일을 저장했어요')
             }}
           />
-          <MiniAction icon="Share2" label="친구에게 공유" onClick={share} />
+          <MiniAction icon="QrCode" label="친구에게 QR 공유" onClick={share} />
         </div>
           <div className="mt-4 hidden space-y-2 lg:block">
             <PrimaryButton onClick={() => onSimulator(primary.id)}>
@@ -156,6 +150,7 @@ export default function Result({ answers, onBack, onRestart, onSimulator }) {
       </div>
 
       <Toast message={toast} onDone={clearToast} />
+      <ShareQR open={qrOpen} onClose={() => setQrOpen(false)} />
     </div>
   )
 }

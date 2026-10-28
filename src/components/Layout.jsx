@@ -1,7 +1,8 @@
-import { useState } from 'react'
+import { useEffect, useState } from 'react'
 import Icon from './Icon.jsx'
-import { OFFICIAL_URL, SERVICE_NAME } from '../data/content.js'
+import { OFFICIAL_URL, relatedSites, SERVICE_NAME } from '../data/content.js'
 import { navigate } from '../lib/router.js'
+import SiteSearch from './SiteSearch.jsx'
 
 // 상단 메뉴 (PC: 가로 메뉴 / 모바일: 펼침 메뉴)
 const NAV = [
@@ -14,6 +15,18 @@ const NAV = [
 // 사이트 전체 틀: 시연 안내 띠 → 헤더(국방 다크그린 + 샌드 골드 띠) → 본문 → 푸터
 export function AppFrame({ children, path = '/' }) {
   const [open, setOpen] = useState(false)
+  const [searchOpen, setSearchOpen] = useState(false)
+  // Ctrl+K (Mac: ⌘K) 로 어디서나 검색 열기
+  useEffect(() => {
+    const onKey = (e) => {
+      if ((e.ctrlKey || e.metaKey) && e.key.toLowerCase() === 'k') {
+        e.preventDefault()
+        setSearchOpen(true)
+      }
+    }
+    window.addEventListener('keydown', onKey)
+    return () => window.removeEventListener('keydown', onKey)
+  }, [])
   const go = (to) => {
     setOpen(false)
     navigate(to)
@@ -40,23 +53,36 @@ export function AppFrame({ children, path = '/' }) {
                 </button>
               )
             })}
+            <button
+              onClick={() => setSearchOpen(true)}
+              className="ml-2 grid size-9 place-items-center text-white/75 transition hover:text-white"
+              aria-label="검색 (Ctrl+K)"
+              title="검색 (Ctrl+K)"
+            >
+              <Icon name="Search" size={19} />
+            </button>
             <a
               href={OFFICIAL_URL}
               target="_blank"
               rel="noopener noreferrer"
-              className="ml-3 flex items-center gap-1.5 border border-sand-500/60 px-3 py-1.5 text-[13px] font-semibold text-sand-200 transition hover:bg-sand-500/15"
+              className="ml-2 flex items-center gap-1.5 border border-sand-500/60 px-3 py-1.5 text-[13px] font-semibold text-sand-200 transition hover:bg-sand-500/15"
             >
               공식 예비군 홈페이지 <Icon name="ExternalLink" size={13} />
             </a>
           </nav>
-          <button
-            onClick={() => setOpen((v) => !v)}
-            className="grid size-10 place-items-center text-white/85 lg:hidden"
-            aria-label="메뉴"
-            aria-expanded={open}
-          >
-            <Icon name={open ? 'X' : 'Menu'} size={22} />
-          </button>
+          <div className="flex items-center lg:hidden">
+            <button onClick={() => setSearchOpen(true)} className="grid size-10 place-items-center text-white/85" aria-label="검색">
+              <Icon name="Search" size={21} />
+            </button>
+            <button
+              onClick={() => setOpen((v) => !v)}
+              className="grid size-10 place-items-center text-white/85"
+              aria-label="메뉴"
+              aria-expanded={open}
+            >
+              <Icon name={open ? 'X' : 'Menu'} size={22} />
+            </button>
+          </div>
         </div>
         {open && (
           <nav className="animate-fade-up border-t border-white/10 bg-navy-900 px-4 pb-4 pt-2 lg:hidden" aria-label="모바일 메뉴">
@@ -69,6 +95,12 @@ export function AppFrame({ children, path = '/' }) {
                 <Icon name={n.icon} size={18} className="text-sand-300" /> {n.label}
               </button>
             ))}
+            <button
+              onClick={() => go('/suggest')}
+              className="flex w-full items-center gap-3 border-b border-white/10 py-3 text-left text-[15px] font-semibold text-white/90"
+            >
+              <Icon name="PenLine" size={18} className="text-sand-300" /> 개선 건의
+            </button>
             <a href={OFFICIAL_URL} target="_blank" rel="noopener noreferrer" className="mt-3 flex items-center gap-1.5 text-[13px] font-semibold text-sand-200">
               공식 예비군 홈페이지 <Icon name="ExternalLink" size={13} />
             </a>
@@ -76,11 +108,49 @@ export function AppFrame({ children, path = '/' }) {
         )}
       </header>
 
+      <SiteSearch open={searchOpen} onClose={() => setSearchOpen(false)} />
+
       <div id="scroller" className="flex flex-1 flex-col">
         {children}
       </div>
 
       <footer className="bg-navy-900 text-white/60">
+        {/* ── 관련 사이트 ── */}
+        <div className="border-b border-white/10 bg-navy-950/60">
+          <div className="mx-auto grid w-full max-w-6xl gap-5 px-4 py-7 lg:grid-cols-[200px_1fr] lg:gap-10 lg:px-8 lg:py-9">
+            <div>
+              <p className="text-[10.5px] font-bold tracking-[0.2em] text-sand-300">RELATED SITES</p>
+              <p className="mt-1 text-[18px] font-extrabold text-white lg:text-[20px]">관련 사이트</p>
+              <button
+                onClick={() => go('/suggest')}
+                className="mt-3 inline-flex items-center gap-1.5 border border-sand-500/50 px-3 py-1.5 text-[12.5px] font-semibold text-sand-200 transition hover:bg-sand-500/15"
+              >
+                <Icon name="PenLine" size={13} /> 개선 건의하기
+              </button>
+            </div>
+            <div className="grid grid-cols-2 gap-x-4 gap-y-5 sm:grid-cols-3">
+              {relatedSites.map((g) => (
+                <div key={g.group} className="border-l border-white/10 pl-4">
+                  <p className="text-[12px] font-bold text-white/85">{g.group}</p>
+                  <ul className="mt-2 space-y-1.5">
+                    {g.links.map((l) => (
+                      <li key={l.url}>
+                        <a
+                          href={l.url}
+                          target="_blank"
+                          rel="noopener noreferrer"
+                          className="inline-flex items-center gap-1 text-[13px] text-white/65 transition hover:text-sand-200"
+                        >
+                          - {l.name} <Icon name="ExternalLink" size={11} className="opacity-70" />
+                        </a>
+                      </li>
+                    ))}
+                  </ul>
+                </div>
+              ))}
+            </div>
+          </div>
+        </div>
         <div className="mx-auto flex w-full max-w-6xl flex-col gap-3 px-4 py-7 text-[12px] leading-relaxed lg:flex-row lg:items-center lg:justify-between lg:px-8">
           <div className="flex items-center gap-2.5">
             <Emblem className="size-8" />
