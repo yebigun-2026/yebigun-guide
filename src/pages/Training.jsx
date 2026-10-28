@@ -3,7 +3,8 @@ import { createPortal } from 'react-dom'
 import Icon from '../components/Icon.jsx'
 import { PrimaryButton, TopBar } from '../components/Layout.jsx'
 import { Toast } from '../components/Effects.jsx'
-import { checklist, loginServices, tips, trainingGroups, trainingMeta } from '../data/training.js'
+import { ItemArt } from '../components/Illustrations.jsx'
+import { checklist, eHealth, loginServices, tips, trainingGroups, trainingMeta } from '../data/training.js'
 
 export default function Training({ onBack, onStart, onQA }) {
   const [groupId, setGroupId] = useState(trainingGroups[0].id)
@@ -14,14 +15,20 @@ export default function Training({ onBack, onStart, onQA }) {
 
   const group = trainingGroups.find((g) => g.id === groupId)
   const items = checklist.filter((c) => !c.only || c.only === groupId)
-  const done = items.filter((c) => checked[c.id]).length
-  const groups = [...new Set(items.map((c) => c.group))]
+  // 필수(신분증·전투복·전투화)만 다 챙기면 '준비 완료' — 선택 항목은 개수에 넣지 않음
+  const required = items.filter((c) => c.required)
+  const optional = items.filter((c) => !c.required)
+  const doneReq = required.filter((c) => checked[c.id]).length
+  const doneOpt = optional.filter((c) => checked[c.id]).length
+  const allReq = doneReq === required.length
+  const optGroups = [...new Set(optional.map((c) => c.group))]
 
   const toggle = (id) =>
     setChecked((prev) => {
       const next = { ...prev, [id]: !prev[id] }
-      const count = items.filter((c) => next[c.id]).length
-      if (count === items.length) setToast('준비 완료! 훈련 잘 다녀오세요')
+      const wasDone = required.every((c) => prev[c.id])
+      const nowDone = required.every((c) => next[c.id])
+      if (!wasDone && nowDone) setToast('필수 준비물 완료! 훈련 잘 다녀오세요')
       return next
     })
 
@@ -29,7 +36,8 @@ export default function Training({ onBack, onStart, onQA }) {
     <div className="flex flex-1 flex-col">
       <TopBar onBack={onBack} title="예비군 훈련 가이드" />
 
-      <main className="animate-page-in mx-auto w-full max-w-6xl flex-1 px-4 pb-6 lg:columns-2 lg:gap-8 lg:px-8 lg:pb-14 lg:pt-8 cols-avoid">
+      <main className="animate-page-in mx-auto w-full max-w-6xl flex-1 px-4 pb-6 lg:grid lg:grid-cols-2 lg:gap-x-8 lg:px-8 lg:pb-14 lg:pt-8">
+        <div className="flex flex-col">
         <p className="eyebrow pt-4 lg:pt-0">Training guide</p>
         <h1 className="mt-1 text-[24px] font-extrabold leading-snug tracking-tight lg:text-[32px]">
           훈련 전에
@@ -43,7 +51,7 @@ export default function Training({ onBack, onStart, onQA }) {
         {/* ── 훈령 AI 상담 진입 ── */}
         <button
           onClick={onQA}
-          className="mt-4 flex w-full items-center gap-3 rounded-2xl bg-navy-900 px-4 py-3.5 text-left text-white shadow-lg shadow-navy-900/20 transition active:scale-[0.99]"
+          className="mt-4 flex w-full items-center lg:hidden gap-3 rounded-2xl bg-navy-900 px-4 py-3.5 text-left text-white shadow-lg shadow-navy-900/20 transition active:scale-[0.99]"
         >
           <span className="grid size-10 shrink-0 place-items-center rounded-xl bg-brand-500">
             <Icon name="MessageCircle" size={20} />
@@ -93,53 +101,104 @@ export default function Training({ onBack, onStart, onQA }) {
           </div>
         </section>
 
-        {/* ── 준비물 체크리스트 ── */}
-        <section className="mt-4 rounded-3xl bg-white p-5 shadow-sm ring-1 ring-navy-900/5">
+        {/* ── 준비물 체크리스트: 필수 / 선택 구분 ── */}
+        <section className="mt-4 lg:flex-1 rounded-3xl bg-white p-5 shadow-sm ring-1 ring-navy-900/5">
           <div className="flex items-center justify-between">
             <h2 className="text-[16px] font-bold">준비물 체크리스트</h2>
-            <span className="rounded-full bg-brand-50 px-2 py-0.5 text-xs font-bold text-brand-600">
-              {done}/{items.length}
+            <span className={`rounded-full px-2 py-0.5 text-xs font-bold ${allReq ? 'bg-brand-500 text-sand-100' : 'bg-brand-50 text-brand-600'}`}>
+              필수 {doneReq}/{required.length}
             </span>
           </div>
           <div className="mt-2 h-1.5 overflow-hidden rounded-full bg-brand-100">
-            <div className="h-full rounded-full bg-brand-500 transition-[width] duration-300" style={{ width: `${(done / items.length) * 100}%` }} />
+            <div className="h-full rounded-full bg-brand-500 transition-[width] duration-300" style={{ width: `${(doneReq / required.length) * 100}%` }} />
           </div>
-          {groups.map((g) => (
-            <div key={g} className="mt-4">
-              <p className="text-[12px] font-bold text-navy-500">{g}</p>
-              <ul className="mt-1.5 space-y-1.5">
-                {items
-                  .filter((c) => c.group === g)
-                  .map((c) => {
-                    const on = !!checked[c.id]
-                    return (
-                      <li key={c.id}>
-                        <button
-                          onClick={() => toggle(c.id)}
-                          className={`flex w-full items-center gap-3 rounded-2xl p-3 text-left transition active:scale-[0.99] ${
-                            on ? 'bg-brand-50' : 'bg-surface'
-                          }`}
-                          aria-pressed={on}
-                        >
-                          <span
-                            className={`grid size-6 shrink-0 place-items-center rounded-lg border-2 transition ${
-                              on ? 'border-brand-500 bg-brand-500 text-white' : 'border-navy-300/60 bg-white'
-                            }`}
-                          >
-                            {on && <Icon name="Check" size={14} strokeWidth={3} />}
-                          </span>
-                          <span className="flex-1">
-                            <span className={`block text-[14px] font-bold ${on ? 'text-navy-500 line-through' : ''}`}>{c.label}</span>
-                            <span className="block text-[12px] text-navy-500">{c.desc}</span>
-                          </span>
-                          <Icon name={c.icon} size={18} className="text-navy-300" />
-                        </button>
-                      </li>
-                    )
-                  })}
-              </ul>
+
+          {/* 필수 */}
+          <div className="mt-4">
+            <p className="flex items-center gap-1.5 text-[12px] font-bold text-navy-900">
+              <span className="rounded bg-brand-500 px-1.5 py-0.5 text-[10.5px] text-sand-100">필수</span>
+              없으면 입소가 어려울 수 있어요
+            </p>
+            <ul className="mt-1.5 space-y-1.5">
+              {required.map((c) => (
+                <CheckItem key={c.id} c={c} on={!!checked[c.id]} onToggle={() => toggle(c.id)} strong />
+              ))}
+            </ul>
+            {allReq && (
+              <p className="animate-fade-up mt-2 flex items-center gap-1.5 rounded-xl bg-brand-50 px-3 py-2 text-[12.5px] font-bold text-brand-600">
+                <Icon name="BadgeCheck" size={15} /> 필수 준비 완료! 아래 선택 항목은 상황에 맞게 챙기세요
+              </p>
+            )}
+          </div>
+
+          {/* 선택 */}
+          <div className="mt-5 border-t border-dashed border-navy-900/15 pt-4">
+            <div className="flex items-center justify-between">
+              <p className="flex items-center gap-1.5 text-[12px] font-bold text-navy-500">
+                <span className="rounded border border-navy-300/60 px-1.5 py-0.5 text-[10.5px] text-navy-500">선택</span>
+                안 가져가도 괜찮아요
+              </p>
+              {doneOpt > 0 && <span className="text-[11.5px] font-semibold text-navy-300">{doneOpt}개 챙김</span>}
             </div>
-          ))}
+            {optGroups.map((g) => (
+              <div key={g} className="mt-2.5">
+                <p className="text-[11.5px] font-semibold text-navy-300">{g}</p>
+                <ul className="mt-1 space-y-1.5 lg:grid lg:grid-cols-2 lg:gap-1.5 lg:space-y-0">
+                  {optional
+                    .filter((c) => c.group === g)
+                    .map((c) => (
+                      <CheckItem key={c.id} c={c} on={!!checked[c.id]} onToggle={() => toggle(c.id)} />
+                    ))}
+                </ul>
+              </div>
+            ))}
+          </div>
+        </section>
+        </div>
+
+        <div className="flex flex-col">
+        {/* ── 훈령 AI 상담 진입 (PC: 오른쪽 맨 위) ── */}
+        <button
+          onClick={onQA}
+          className="hidden w-full items-center lg:flex gap-3 rounded-2xl bg-navy-900 px-4 py-3.5 text-left text-white shadow-lg shadow-navy-900/20 transition active:scale-[0.99]"
+        >
+          <span className="grid size-10 shrink-0 place-items-center rounded-xl bg-brand-500">
+            <Icon name="MessageCircle" size={20} />
+          </span>
+          <span className="flex-1">
+            <span className="block text-[15px] font-bold">훈령 AI에게 물어보기</span>
+            <span className="block text-[12px] text-white/65">"늦으면 어떻게 돼요?" 훈령 근거로 답해드려요</span>
+          </span>
+          <Icon name="ArrowRight" size={18} className="text-white/60" />
+        </button>
+
+        {/* ── 전자 문진 (로그인 없이, 실제 연결은 추후) ── */}
+        <section className="mt-4 rounded-3xl bg-white p-5 shadow-sm ring-1 ring-navy-900/5">
+          <div className="flex items-start gap-3">
+            <span className="grid size-11 shrink-0 place-items-center rounded-2xl bg-brand-50 text-brand-500">
+              <Icon name="Stethoscope" size={22} />
+            </span>
+            <div className="flex-1">
+              <div className="flex flex-wrap items-center gap-1.5">
+                <h2 className="text-[16px] font-bold">{eHealth.title}</h2>
+                <span className="rounded-full bg-sand-50 px-2 py-0.5 text-[11px] font-bold text-sand-700">로그인 없이</span>
+              </div>
+              <p className="mt-0.5 text-[12.5px] text-navy-500">{eHealth.desc}</p>
+            </div>
+          </div>
+          <ul className="mt-3 flex flex-wrap gap-1.5">
+            {eHealth.points.map((t) => (
+              <li key={t} className="flex items-center gap-1 rounded-full bg-surface px-2.5 py-1 text-[12px] font-semibold text-navy-700">
+                <Icon name="Check" size={12} strokeWidth={3} className="text-brand-500" /> {t}
+              </li>
+            ))}
+          </ul>
+          <button
+            onClick={() => setModal({ ...eHealth, icon: 'Stethoscope', kind: 'ehealth' })}
+            className="mt-4 flex w-full items-center justify-center gap-2 rounded-2xl bg-brand-500 py-3.5 text-[15px] font-bold text-white shadow-[0_5px_0_-1px_#b39a68] transition hover:bg-brand-600 active:translate-y-px"
+          >
+            <Icon name="ClipboardList" size={17} /> 전자 문진표 작성하기
+          </button>
         </section>
 
         {/* ── 당일 팁 ── */}
@@ -157,7 +216,7 @@ export default function Training({ onBack, onStart, onQA }) {
         </section>
 
         {/* ── 로그인 필요 서비스 (버튼만, 향후 연동) ── */}
-        <section className="mt-4 rounded-3xl bg-navy-900 p-5 text-white">
+        <section className="mt-4 flex flex-col rounded-3xl bg-navy-900 p-5 text-white lg:flex-1">
           <div className="flex items-center justify-between">
             <h2 className="text-[16px] font-bold">내 훈련 정보</h2>
             <span className="flex items-center gap-1 rounded-full bg-white/10 px-2 py-0.5 text-[11px] font-bold text-white/80">
@@ -165,7 +224,7 @@ export default function Training({ onBack, onStart, onQA }) {
             </span>
           </div>
           <p className="mt-0.5 text-[12px] text-white/60">예비군 앱 연동 시 제공 예정 서비스</p>
-          <div className="mt-3 grid grid-cols-2 gap-2">
+          <div className="mt-3 grid flex-1 auto-rows-fr grid-cols-2 gap-2">
             {loginServices.map((s) => (
               <button
                 key={s.id}
@@ -198,7 +257,8 @@ export default function Training({ onBack, onStart, onQA }) {
           <Icon name="ArrowRight" size={18} />
         </button>
 
-        <p className="mt-5 px-1 text-[11px] leading-relaxed text-navy-300">
+        </div>
+        <p className="mt-5 px-1 lg:col-span-2 text-[11px] leading-relaxed text-navy-300">
           {trainingMeta.basedOn}. 실제 훈련 유형·시간·지급액은 개인별 소집 통지서와 예비군 홈페이지·앱 공지를 우선합니다.
         </p>
       </main>
@@ -218,13 +278,26 @@ export default function Training({ onBack, onStart, onQA }) {
             </span>
             <h3 className="mt-4 text-[19px] font-extrabold">{modal.title}</h3>
             <p className="mt-1 text-[13px] font-semibold text-brand-600">{modal.desc}</p>
-            <p className="mt-2 text-[14px] leading-relaxed text-navy-500">
-              본인 확인(로그인)이 필요한 서비스예요. 향후 <b className="text-navy-900">예비군 앱·홈페이지와 연동</b>하면 이 화면에서
-              바로 확인할 수 있어요.
-            </p>
-            <div className="mt-4 flex items-center gap-2 rounded-2xl bg-amber-50 p-3 text-[12px] text-amber-800">
-              <Icon name="Info" size={14} className="shrink-0" /> 공모전 시연용 버전에서는 로그인 기능을 제공하지 않아요.
-            </div>
+            {modal.kind === 'ehealth' ? (
+              <>
+                <p className="mt-2 text-[14px] leading-relaxed text-navy-500">
+                  로그인 없이 휴대폰으로 작성하는 <b className="text-navy-900">훈련 전 건강 상태 문진</b>이에요. 미리 작성해 두면 훈련장에서 기다리는 시간이 줄어요.
+                </p>
+                <div className="mt-4 flex items-center gap-2 rounded-2xl bg-amber-50 p-3 text-[12px] text-amber-800">
+                  <Icon name="Info" size={14} className="shrink-0" /> {modal.note}
+                </div>
+              </>
+            ) : (
+              <>
+                <p className="mt-2 text-[14px] leading-relaxed text-navy-500">
+                  본인 확인(로그인)이 필요한 서비스예요. 향후 <b className="text-navy-900">예비군 앱·홈페이지와 연동</b>하면 이 화면에서
+                  바로 확인할 수 있어요.
+                </p>
+                <div className="mt-4 flex items-center gap-2 rounded-2xl bg-amber-50 p-3 text-[12px] text-amber-800">
+                  <Icon name="Info" size={14} className="shrink-0" /> 공모전 시연용 버전에서는 로그인 기능을 제공하지 않아요.
+                </div>
+              </>
+            )}
             <PrimaryButton className="mt-5" onClick={() => setModal(null)}>
               확인
             </PrimaryButton>
@@ -235,5 +308,32 @@ export default function Training({ onBack, onStart, onQA }) {
 
       <Toast message={toast} onDone={clearToast} />
     </div>
+  )
+}
+
+function CheckItem({ c, on, onToggle, strong = false }) {
+  return (
+    <li>
+      <button
+        onClick={onToggle}
+        className={`flex h-full w-full items-center gap-3 rounded-2xl p-2.5 pl-3 text-left transition active:scale-[0.99] ${
+          on ? 'bg-brand-50' : strong ? 'bg-surface ring-1 ring-brand-500/15' : 'bg-surface/70'
+        }`}
+        aria-pressed={on}
+      >
+        <span
+          className={`grid size-6 shrink-0 place-items-center rounded-lg border-2 transition ${
+            on ? 'border-brand-500 bg-brand-500 text-white' : strong ? 'border-brand-400/60 bg-white' : 'border-navy-300/50 bg-white'
+          }`}
+        >
+          {on && <Icon name="Check" size={14} strokeWidth={3} />}
+        </span>
+        <span className="flex-1">
+          <span className={`block font-bold ${strong ? 'text-[14.5px]' : 'text-[13.5px]'} ${on ? 'text-navy-500 line-through' : ''}`}>{c.label}</span>
+          <span className="block text-[12px] text-navy-500">{c.desc}</span>
+        </span>
+        <ItemArt id={c.id} size={strong ? 46 : 40} className={`shrink-0 transition ${on ? 'opacity-50 grayscale' : ''}`} />
+      </button>
+    </li>
   )
 }

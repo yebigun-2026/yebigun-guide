@@ -37,11 +37,12 @@ export const trainingGroups = [
 ]
 
 // 준비물 체크리스트
+// required: true → 필수 (이것만 다 체크하면 '준비 완료'). 나머지는 선택(상황에 따라)
 export const checklist = [
-  { id: 'id', group: '필수', label: '신분증', desc: '없으면 입소가 안 될 수 있어요', icon: 'IdCard' },
-  { id: 'uniform', group: '필수', label: '전투복', desc: '복장 미비 시 입소 제한 가능', icon: 'Shirt' },
-  { id: 'boots', group: '필수', label: '전투화', desc: '운동화는 안 돼요', icon: 'Footprints' },
-  { id: 'cap', group: '공지 확인', label: '전투모 · 요대(벨트) · 고무링', desc: '훈련장·학교 공지에 따라 달라요', icon: 'ClipboardList' },
+  { id: 'id', required: true, group: '필수', label: '신분증', desc: '없으면 입소가 안 될 수 있어요', icon: 'IdCard' },
+  { id: 'uniform', required: true, group: '필수', label: '전투복', desc: '복장 미비 시 입소 제한 가능', icon: 'Shirt' },
+  { id: 'boots', required: true, group: '필수', label: '전투화 · 고무링', desc: '운동화는 안 돼요 · 바지 끝 고정용 고무링도 함께', icon: 'Footprints' },
+  { id: 'cap', group: '공지 확인', label: '전투모 · 요대(벨트)', desc: '훈련장·학교 공지에 따라 달라요', icon: 'ClipboardList' },
   { id: 'battery', group: '있으면 좋아요', label: '보조배터리', desc: '쉬는 시간이 생각보다 길어요', icon: 'BatteryCharging' },
   { id: 'medicine', group: '있으면 좋아요', label: '개인 상비약', desc: '복용 중인 약이 있다면', icon: 'Pill' },
   { id: 'wash', group: '2박 3일 숙영 시', label: '세면도구 · 수건', desc: '동원훈련 Ⅰ형 대상자', icon: 'Backpack', only: 'y1-4' },
@@ -60,8 +61,15 @@ export const tips = [
 export const loginServices = [
   { id: 'schedule', icon: 'CalendarCheck', title: '내 훈련 일정 조회', desc: '날짜 · 장소 · 입소 시간' },
   { id: 'lunch', icon: 'Utensils', title: '훈련장 점심 메뉴', desc: '당일 급식 정보' },
-  { id: 'health', icon: 'ClipboardList', title: '사전 문진표 작성', desc: '훈련 전 건강 상태 확인' },
   { id: 'pledge', icon: 'PenLine', title: '서약서 제출', desc: '보안 · 안전 서약 전자 제출' },
   { id: 'pay', icon: 'Wallet', title: '훈련비 지급 확인', desc: '지급 내역 · 일자' },
   { id: 'bell', icon: 'Bell', title: '훈련 알림 받기', desc: '전날 · 당일 알림' },
 ]
+
+// 전자 문진 (로그인 없이 작성 — 실제 서비스 연결은 추후, 지금은 버튼과 안내만)
+export const eHealth = {
+  title: '사전 전자 문진표',
+  desc: '훈련 전 건강 상태를 휴대폰으로 미리 작성해요',
+  points: ['로그인 없이 작성', '훈련 전날까지 미리', '현장 대기 시간 단축'],
+  note: '실제 전자 문진 서비스와 연결할 예정이에요. 시연 버전에서는 안내만 보여드려요.',
+}

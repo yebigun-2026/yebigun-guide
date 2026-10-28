@@ -150,3 +150,32 @@ export const faqs = [
     a: '아니요. 이 서비스는 관심사에 맞는 정보를 찾아주는 시연용 프로토타입이에요. 지원은 공식 예비군 홈페이지에서 진행해요.',
   },
 ]
+
+// 하단 '관련 사이트' (공식 사이트로 새 창 연결)
+export const relatedSites = [
+  {
+    group: '국방·병무',
+    links: [
+      { name: '국방부', url: 'https://www.mnd.go.kr' },
+      { name: '병무청', url: 'https://www.mma.go.kr' },
+      { name: '국가보훈부', url: 'https://www.mpva.go.kr' },
+    ],
+  },
+  {
+    group: '예비군·전역',
+    links: [
+      { name: '예비군 홈페이지', url: 'https://www.yebigun1.mil.kr' },
+      { name: '제대군인지원센터', url: 'https://www.vnet.go.kr' },
+    ],
+  },
+  {
+    group: '법령·민원',
+    links: [
+      { name: '국가법령정보센터', url: 'https://www.law.go.kr' },
+      { name: '국민신문고', url: 'https://www.epeople.go.kr' },
+    ],
+  },
+]
+
+// 개선 건의 분류
+export const suggestCategories = ['훈련장 시설', '훈련 내용', '일정·신청', '보상·혜택', '훈령 AI 답변', '이 서비스 개선', '기타']

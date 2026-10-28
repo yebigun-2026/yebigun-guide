@@ -45,6 +45,9 @@ function Set-OllamaEnv {
     $env:OLLAMA_MAX_LOADED_MODELS  = '1'
     $env:OLLAMA_FLASH_ATTENTION    = '1'     # 메모리 효율 계산 방식
     $env:OLLAMA_KV_CACHE_TYPE      = 'q8_0'  # 대화 메모리 절반 크기로 압축
+    # 내부 엔진(llama-server)의 '이전 대화 저장(prompt cache, 최대 8GB RAM)' 끄기
+    # → 남은 RAM이 적은 노트북에서 두 번째 질문부터 엔진이 꺼지던 문제 완화
+    $env:LLAMA_ARG_CACHE_RAM       = '0'
 }
 
 # 모델이 그래픽카드(GPU)에 얼마나 올라가 있는지 표시 (ollama ps)
