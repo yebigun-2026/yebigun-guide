@@ -2,6 +2,7 @@ import { useEffect, useState } from 'react'
 import Icon from '../components/Icon.jsx'
 import { PrimaryButton, SecondaryButton, TopBar } from '../components/Layout.jsx'
 import useCountUp from '../components/useCountUp.js'
+import { CoinsArt, DaysGrid, ProgramArt } from '../components/Illustrations.jsx'
 import rewards from '../data/rewards.json'
 import { OFFICIAL_URL } from '../data/content.js'
 import { getProgram, programs } from '../lib/recommend.js'
@@ -46,17 +47,23 @@ export default function Simulator({ initialProgram, onBack, onHome, hasResult })
         </h1>
 
         {/* 활동 형태 탭 */}
-        <div className="mt-5 grid grid-cols-2 gap-1 rounded-lg bg-navy-900/5 p-1 lg:mt-7">
+        <div className="mt-5 grid grid-cols-2 gap-2 lg:mt-7">
           {programs.map((p) => (
             <button
               key={p.id}
               onClick={() => setPid(p.id)}
-              className={`rounded-md py-2.5 text-[14px] font-bold transition lg:py-3 lg:text-[15px] ${
-                pid === p.id ? 'bg-brand-500 text-sand-100 shadow-sm' : 'text-navy-500 hover:text-navy-900'
+              className={`flex items-center gap-2.5 rounded-2xl p-2 text-left transition sm:gap-3 sm:p-2.5 ${
+                pid === p.id ? 'bg-brand-500 text-sand-100 shadow-md shadow-brand-500/25' : 'bg-white text-navy-700 ring-1 ring-navy-900/10 hover:bg-brand-50'
               }`}
               aria-pressed={pid === p.id}
             >
-              {p.name}
+              <ProgramArt id={p.id} active={pid === p.id} size={44} />
+              <span>
+                <span className="block text-[14px] font-bold lg:text-[15px]">{p.name}</span>
+                <span className={`block text-[11.5px] font-semibold ${pid === p.id ? 'text-sand-200' : 'text-navy-500'}`}>
+                  <span className="hidden sm:inline">{p.id === 'long' ? '몇 달 꾸준히 · ' : '필요할 때 며칠씩 · '}</span>최대 {p.maxDays}일
+                </span>
+              </span>
             </button>
           ))}
         </div>
@@ -66,12 +73,18 @@ export default function Simulator({ initialProgram, onBack, onHome, hasResult })
           <p className="text-[13px] font-semibold text-navy-500">
             {program.name} · {days}일 참여 시 예상 훈련보상비
           </p>
-          <p className="mt-2 text-[38px] font-extrabold tracking-tight text-brand-500 tabular-nums lg:text-[52px]">
-            {won(Math.round(animated / 1000) * 1000)}
-          </p>
+          <div className="mt-2 flex items-center justify-center gap-2 lg:gap-3">
+            <CoinsArt size={44} />
+            <p className="text-[38px] font-extrabold tracking-tight text-brand-500 tabular-nums lg:text-[52px]">
+              {won(Math.round(animated / 1000) * 1000)}
+            </p>
+          </div>
           <p className="text-[13px] text-navy-500">
             1일 {won(program.dailyRate)} × {days}일
           </p>
+
+          {/* 참여 일수 그림 (한 칸 = 1일) */}
+          <DaysGrid days={days} max={program.maxDays} />
 
           {/* 슬라이더 */}
           <div className="mt-6">

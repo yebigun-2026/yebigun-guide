@@ -1,23 +1,19 @@
 import { useEffect, useRef, useState } from 'react'
 import Icon from '../components/Icon.jsx'
 import { TopBar } from '../components/Layout.jsx'
-import { cite, keyLines, regulationDocs, relevance, search } from '../lib/search.js'
-import { buildMessages, checkLLM, llmConfig, loadAnswerCache, rewriteQuery, saveAnswerCache, streamAnswer } from '../lib/llm.js'
+import { navigate } from '../lib/router.js'
+import { cite, keyLines, regulationDocs } from '../lib/search.js'
+import { buildFactMessages, buildMessages, checkLLM, llmConfig, loadAnswerCache, rewriteQuery, saveAnswerCache, streamAnswer } from '../lib/llm.js'
+import { checkAnswer, checkScope, MAX_QUESTION_LEN, verifyAnswer, verifyStrict } from '../lib/guard.js'
+import { answerFromFacts, FAQ_QUESTIONS } from '../lib/facts.js'
+import { chunksByIds, findSources } from '../lib/qaCore.js'
 
-const SUGGESTIONS = [
-  '훈련에 늦으면 어떻게 돼요?',
-  '동원훈련 몇 시간 받아요?',
-  '시험 때문에 훈련 연기할 수 있나요?',
-  '연기하려면 무슨 서류 필요해요?',
-  '훈련 중에 휴대폰 써도 되나요?',
-  '주말에도 훈련 받을 수 있나요?',
-  '아이 등원 때문에 늦을 것 같아요',
-]
-const MIN_SCORE = 6 // 이보다 낮으면 '관련 조항 없음'
+// 추천 질문 = 자주 묻는 질문 (모두 확정 답변으로 나와 시연 중 오답 걱정이 없음)
+const SUGGESTIONS = FAQ_QUESTIONS
 
 const fmtDate = (d) => (d?.length === 8 ? `${d.slice(0, 4)}.${d.slice(4, 6)}.${d.slice(6)}` : d)
 
-export default function RegulationQA({ onBack }) {
+export default function RegulationQA({ onBack, initialQuestion = '' }) {
   const [status, setStatus] = useState({ state: 'checking' })
   const [messages, setMessages] = useState([])
   const [input, setInput] = useState('')
@@ -45,6 +41,14 @@ export default function RegulationQA({ onBack }) {
     return () => clearInterval(t)
   }, [status.state])
 
+  // 사이트 검색에서 '훈령 AI에게 묻기'로 들어오면 그 질문을 바로 물어봄 (1회)
+  const askedInitial = useRef(false)
+  useEffect(() => {
+    if (!initialQuestion || askedInitial.current || status.state === 'checking') return
+    askedInitial.current = true
+    ask(initialQuestion)
+  }, [initialQuestion, status.state]) // eslint-disable-line react-hooks/exhaustive-deps
+
   useEffect(() => {
     endRef.current?.scrollIntoView({ behavior: 'smooth', block: 'end' })
   }, [messages])
@@ -58,6 +62,53 @@ export default function RegulationQA({ onBack }) {
     setBusy(true)
     const id = Date.now()
     const aiOn = status.state === 'ai'
+
+    // ⓪ 질문 범위 검사 (예비군과 무관·역할 변경 시도·개인정보·보안 정보는 AI·검색 전에 차단)
+    const scope = checkScope(q)
+    if (!scope.ok) {
+      setMessages((ms) => [
+        ...ms,
+        { id: id - 1, role: 'user', blocked: true, text: scope.kind === 'privacy' ? '(개인정보가 포함되어 표시하지 않아요)' : q },
+        { id, role: 'assistant', q, text: scope.message, sources: [], mode: 'blocked', blockKind: scope.kind, pending: false },
+      ])
+      setBusy(false)
+      return
+    }
+
+    // ⓪-2 확정 답변: 연차별 훈련처럼 표로 정해진 내용은 AI 추론 없이 훈령 표 그대로 답함 (오답 방지)
+    //      AI가 켜져 있으면 확정 답변 '안에서만' 질문에 맞게 짧게 정리 → 숫자 대조 → 어긋나면 원문 그대로
+    const fact = answerFromFacts(q)
+    if (fact) {
+      const sources = chunksByIds(fact.sourceIds)
+      setMessages((ms) => [
+        ...ms,
+        { id: id - 1, role: 'user', text: q },
+        { id, role: 'assistant', q, text: aiOn ? '' : fact.text, factText: fact.text, sources, mode: aiOn ? 'fact-ai' : 'fact', pending: aiOn, stage: 'answer' },
+      ])
+      if (!aiOn) {
+        setBusy(false)
+        return
+      }
+      try {
+        const ctrl = new AbortController()
+        abortRef.current = ctrl
+        const { text } = await streamAnswer(
+          buildFactMessages(q, fact.text),
+          (full) => update(id, { text: full, pending: !full }),
+          ctrl.signal,
+          () => update(id, { stage: 'retry', pending: true, text: '' }),
+        )
+        const v = verifyStrict(text, fact.text)
+        if (!text.trim() || !v.ok || !checkAnswer(text).ok) update(id, { mode: 'fact', text: fact.text, pending: false })
+        else update(id, { pending: false })
+      } catch {
+        update(id, { mode: 'fact', text: fact.text, pending: false })
+      } finally {
+        setBusy(false)
+      }
+      return
+    }
+
     setMessages((ms) => [
       ...ms,
       { id: id - 1, role: 'user', text: q },
@@ -65,17 +116,18 @@ export default function RegulationQA({ onBack }) {
     ])
 
     // ① (AI 켜짐) 질문 다듬기 → ② 훈령 검색 → ③ 관련성 검사
-    const rewritten = aiOn && llmConfig.rewriteQuery ? await rewriteQuery(q) : ''
-    const query = rewritten ? `${q} ${rewritten}` : q
-    let sources = search(query, llmConfig.topK)
-    let found = sources.length > 0 && sources[0].score >= MIN_SCORE && relevance(query, sources[0]) >= 0.4
-    if (!found && rewritten) {
-      // 다듬은 검색어만으로 한 번 더 시도 (오타가 심한 원문이 점수를 깎는 경우)
-      sources = search(rewritten, llmConfig.topK)
-      found = sources.length > 0 && sources[0].score >= MIN_SCORE && relevance(rewritten, sources[0]) >= 0.4
+    const rw = aiOn && llmConfig.rewriteQuery ? await rewriteQuery(q) : { text: '', offTopic: false }
+    // AI가 '예비군과 무관'으로 판단했고 질문에 예비군 관련 단어도 없으면 답하지 않음
+    if (rw.offTopic && !scope.domain) {
+      update(id - 1, { blocked: true })
+      update(id, { mode: 'blocked', blockKind: 'offtopic', text: '예비군 훈련·제도에 관한 질문에만 답할 수 있어요.', pending: false, stage: 'answer' })
+      setBusy(false)
+      return
     }
+    const rewritten = rw.text
+    const { found, sources } = findSources(q, rewritten)
     const useAI = found && aiOn
-    update(id, { sources: found ? sources : [], rewritten, mode: found ? (useAI ? 'llm' : 'search') : 'none', stage: 'answer' })
+    update(id, { sources, rewritten, mode: found ? (useAI ? 'llm' : 'search') : 'none', stage: 'answer' })
 
     if (!found) {
       update(id, { pending: false })
@@ -92,7 +144,7 @@ export default function RegulationQA({ onBack }) {
     }
     try {
       const history = messages
-        .filter((m) => m.text && (m.role === 'user' || m.mode === 'llm'))
+        .filter((m) => m.text && ((m.role === 'user' && !m.blocked) || m.mode === 'llm' || m.mode === 'fact' || m.mode === 'fact-ai'))
         .map((m) => ({ role: m.role, content: m.text }))
       const ctrl = new AbortController()
       abortRef.current = ctrl
@@ -103,8 +155,15 @@ export default function RegulationQA({ onBack }) {
         ctrl.signal,
         () => update(id, { stage: 'retry', pending: true, text: '' }),
       )
-      update(id, { pending: false, perf: { ...perf, wallSec: (performance.now() - t0) / 1000 } })
-      if (text) saveAnswerCache(q, text, sources.map((x) => x.id))
+      // 답변 사후 점검: 내부 지시문이 새어 나오면 답변 대신 조항 원문(검색 모드)으로 대체
+      if (!checkAnswer(text).ok) {
+        update(id, { mode: 'search', text: '', pending: false })
+        return
+      }
+      // 숫자·조항 대조: 근거에 없는 숫자나 조항이 있으면 경고 표시 (그런 답변은 시연용 저장도 하지 않음)
+      const check = verifyAnswer(text, sources)
+      update(id, { pending: false, check, perf: { ...perf, wallSec: (performance.now() - t0) / 1000 } })
+      if (text && check.ok) saveAnswerCache(q, text, sources.map((x) => x.id))
     } catch {
       // 재시도까지 실패 → 리허설 때 저장해 둔 같은 질문의 AI 답변이 있으면 그것으로 대체
       const cached = loadAnswerCache(q)
@@ -148,8 +207,11 @@ export default function RegulationQA({ onBack }) {
       {/* ── PC 왼쪽 사이드바: 소개 + 추천 질문 ── */}
       <aside className="hidden lg:sticky lg:top-24 lg:block lg:self-start">
         {intro}
-        <p className="eyebrow mt-6">Suggested questions</p>
-        <div className="mt-2 border-t border-navy-900/10">
+        <p className="eyebrow mt-6">FAQ · 자주 묻는 질문</p>
+        <p className="mt-0.5 flex items-center gap-1 text-[11.5px] text-navy-500">
+          <Icon name="BadgeCheck" size={12} className="text-brand-500" /> 훈령 원문 그대로 답하는 확정 답변이에요
+        </p>
+        <div className="mt-2 max-h-[46vh] overflow-y-auto border-t border-navy-900/10 pr-1">
           {SUGGESTIONS.map((s) => (
             <button
               key={s}
@@ -176,9 +238,9 @@ export default function RegulationQA({ onBack }) {
         )}
         {messages.length === 0 && (
           <section className="mt-4 lg:hidden">
-            <p className="px-1 text-[13px] font-bold text-navy-500">이런 걸 물어보세요</p>
+            <p className="px-1 text-[13px] font-bold text-navy-500">자주 묻는 질문 (훈령 원문 기준 확정 답변)</p>
             <div className="mt-2 flex flex-wrap gap-2">
-              {SUGGESTIONS.map((s, i) => (
+              {SUGGESTIONS.slice(0, 12).map((s, i) => (
                 <button
                   key={s}
                   onClick={() => ask(s)}
@@ -234,6 +296,7 @@ export default function RegulationQA({ onBack }) {
             value={input}
             onChange={(e) => setInput(e.target.value)}
             placeholder="예비군 훈련, 무엇이든 물어보세요"
+            maxLength={MAX_QUESTION_LEN}
             className="min-w-0 flex-1 bg-transparent py-2 text-[15px] outline-none placeholder:text-navy-300"
             aria-label="질문 입력"
           />
@@ -292,7 +355,7 @@ function Answer({ m }) {
       <div className="flex items-center gap-1.5 text-[11px] font-bold">
         <Icon name="BookOpen" size={13} className="text-brand-500" />
         <span className="text-brand-600">
-          {m.mode === 'llm' ? `AI 답변 · ${llmConfig.modelLabel || llmConfig.model}` : m.mode === 'search' ? '관련 조항 찾기 (검색 모드)' : '훈령 안내'}
+          {m.mode === 'llm' ? `AI 답변 · ${llmConfig.modelLabel || llmConfig.model}` : m.mode === 'fact' ? '확정 답변 · 훈령 원문 기준 (AI 추론 없음)' : m.mode === 'fact-ai' ? '확정 답변 기반 AI 정리 · 숫자 대조 완료' : m.mode === 'search' ? '관련 조항 찾기 (검색 모드)' : m.mode === 'blocked' ? '안내' : '훈령 안내'}
         </span>
       </div>
       {m.rewritten && (
@@ -316,16 +379,52 @@ function Answer({ m }) {
                 ? '훈령을 읽고 답변을 쓰는 중이에요'
                 : '훈령에서 찾는 중이에요'}
         </p>
+      ) : m.mode === 'blocked' ? (
+        <div className="mt-2">
+          <p className="flex items-start gap-1.5 text-[14.5px] leading-relaxed text-navy-900">
+            <Icon name="ShieldAlert" size={16} className="mt-0.5 shrink-0 text-sand-600" />
+            {m.text}
+          </p>
+          {m.blockKind !== 'crisis' && (
+            <p className="mt-1.5 text-[12.5px] text-navy-500">예: 훈련에 늦으면 어떻게 돼요? · 연기 신청은 어떻게 해요? · 준비물이 뭐예요?</p>
+          )}
+        </div>
       ) : m.mode === 'none' ? (
-        <p className="mt-2 text-[14.5px] leading-relaxed text-navy-900">
-          훈령에서 관련 내용을 찾지 못했어요. 질문을 조금 다르게 해보시거나, 예비군 홈페이지(예비군앱) 또는 소속 예비군부대에 문의해 주세요.
-        </p>
+        <div className="mt-2">
+          <p className="text-[14.5px] leading-relaxed text-navy-900">
+            훈령에서 관련 내용을 찾지 못했어요. 질문을 조금 다르게 해보시거나, 예비군 홈페이지(예비군앱) 또는 소속 예비군부대에 문의해 주세요.
+          </p>
+          <button
+            onClick={() => navigate(`/suggest?c=${encodeURIComponent('훈령 AI 답변')}&q=${encodeURIComponent(m.q)}`)}
+            className="mt-2.5 inline-flex items-center gap-1.5 rounded-full bg-surface px-3 py-1.5 text-[12.5px] font-semibold text-brand-600 ring-1 ring-navy-900/10 hover:bg-brand-50"
+          >
+            <Icon name="PenLine" size={13} /> 이 질문 건의하기
+          </button>
+        </div>
+      ) : m.mode === 'fact' ? (
+        <p className="mt-2 whitespace-pre-wrap text-[14.5px] leading-relaxed text-navy-900">{m.text}</p>
+      ) : m.mode === 'fact-ai' ? (
+        <div className="mt-2">
+          <p className="whitespace-pre-wrap text-[14.5px] leading-relaxed text-navy-900">
+            {m.text}
+            {m.pending && <span className="ml-0.5 inline-block h-4 w-1.5 animate-pulse rounded-sm bg-brand-500 align-middle" />}
+          </p>
+          {!m.pending && <FactOriginal text={m.factText} />}
+        </div>
       ) : m.mode === 'llm' ? (
         <p className="mt-2 whitespace-pre-wrap text-[14.5px] leading-relaxed text-navy-900">
           {m.text}
           {m.pending && <span className="ml-0.5 inline-block h-4 w-1.5 animate-pulse rounded-sm bg-brand-500 align-middle" />}
         </p>
       ) : null}
+      {m.mode === 'llm' && !m.pending && m.check && !m.check.ok && (
+        <div className="mt-2.5 flex items-start gap-2 rounded-xl bg-amber-50 p-2.5 text-[12px] leading-relaxed text-amber-800">
+          <Icon name="ShieldAlert" size={14} className="mt-0.5 shrink-0" />
+          <span>
+            답변 중 <b>{m.check.issues.slice(0, 4).join(', ')}</b> 부분은 근거 조항에서 그대로 확인되지 않았어요. AI가 잘못 옮겼을 수 있으니 아래 근거 조항 원문을 꼭 확인하세요.
+          </span>
+        </div>
+      )}
       {m.cached && <p className="mt-2 text-[10.5px] text-navy-300">⚡ 저장된 AI 답변 (실시간 연결이 불안정해 이전 답변을 표시)</p>}
       {m.mode === 'llm' && m.perf && (
         <p className="mt-2 text-[10.5px] text-navy-300">
@@ -381,6 +480,20 @@ function Answer({ m }) {
           )}
         </div>
       )}
+    </div>
+  )
+}
+
+// 확정 답변 원문 펼쳐 보기 (AI가 정리한 답과 대조용)
+function FactOriginal({ text }) {
+  const [open, setOpen] = useState(false)
+  return (
+    <div className="mt-2">
+      <button onClick={() => setOpen((v) => !v)} className="flex items-center gap-1 text-[12px] font-semibold text-brand-600" aria-expanded={open}>
+        <Icon name="BadgeCheck" size={13} /> 확정 답변 원문 {open ? '접기' : '보기'}
+        <Icon name="ChevronDown" size={13} className={`transition ${open ? 'rotate-180' : ''}`} />
+      </button>
+      {open && <p className="mt-1.5 whitespace-pre-wrap rounded-xl bg-surface p-3 text-[13px] leading-relaxed text-navy-700">{text}</p>}
     </div>
   )
 }

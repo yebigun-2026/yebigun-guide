@@ -1,5 +1,6 @@
 import { useState } from 'react'
 import Icon from '../components/Icon.jsx'
+import DroneBanner from '../components/DroneBanner.jsx'
 import { Container, PrimaryButton } from '../components/Layout.jsx'
 import useCountUp from '../components/useCountUp.js'
 import { faqs } from '../data/content.js'
@@ -21,6 +22,9 @@ export default function Landing({ onStart, onSimulator, onTraining, onQA }) {
   return (
     <div className="flex flex-1 flex-col">
       {/* ══ 히어로: 다크 그린 + 지형도 패턴 ══ */}
+      {/* 첫 접속 연출: 드론 2대가 현수막을 들고 지나감 (탭당 1회, 누르면 건너뜀) */}
+      <DroneBanner />
+
       <section className="bg-topo text-white">
         <Container className="pb-8 pt-5 lg:pb-14 lg:pt-12">
           {/* 헤드라인 + 핵심 약속(로그인 없음 · 개인정보 0) */}

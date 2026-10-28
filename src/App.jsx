@@ -7,6 +7,8 @@ import Result from './pages/Result.jsx'
 import Simulator from './pages/Simulator.jsx'
 import Training from './pages/Training.jsx'
 import RegulationQA from './pages/RegulationQA.jsx'
+import QACheck from './pages/QACheck.jsx'
+import Suggest from './pages/Suggest.jsx'
 import { navigate, useHashRoute } from './lib/router.js'
 import { isComplete } from './lib/recommend.js'
 import { questions } from './data/content.js'
@@ -103,8 +105,27 @@ export default function App() {
           onQA={() => navigate('/qa')}
         />
       )
+    } else if (path === '/suggest') {
+      page = (
+        <Suggest
+          key={query.get('q') || ''}
+          initialCategory={query.get('c') || ''}
+          initialText={query.get('q') ? `훈령 AI에 이런 질문을 했는데 답을 찾지 못했어요: "${query.get('q')}"` : ''}
+          onBack={() => (window.history.length > 1 ? window.history.back() : navigate('/'))}
+          onHome={() => navigate('/')}
+        />
+      )
+    } else if (path === '/qa-check') {
+      // 개발·리허설용 정답 점검 (메뉴에 없음)
+      page = <QACheck onBack={() => navigate('/qa')} />
     } else if (path === '/qa') {
-      page = <RegulationQA onBack={() => (window.history.length > 1 ? window.history.back() : navigate('/'))} />
+      page = (
+        <RegulationQA
+          key={query.get('q') || ''}
+          initialQuestion={query.get('q') || ''}
+          onBack={() => (window.history.length > 1 ? window.history.back() : navigate('/'))}
+        />
+      )
     } else {
       page = (
         <Landing
