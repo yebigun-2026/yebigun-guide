@@ -7,6 +7,7 @@ import { buildFactMessages, buildMessages, checkLLM, llmConfig, loadAnswerCache,
 import { checkAnswer, checkScope, MAX_QUESTION_LEN, verifyAnswer, verifyStrict } from '../lib/guard.js'
 import { answerFromFacts, FAQ_QUESTIONS } from '../lib/facts.js'
 import { chunksByIds, findSources } from '../lib/qaCore.js'
+import { getAiControl, setupAi, startAi, stopAi, waitForAiJob } from '../lib/aiControl.js'
 
 // 추천 질문 = 자주 묻는 질문 (모두 확정 답변으로 나와 시연 중 오답 걱정이 없음)
 const SUGGESTIONS = FAQ_QUESTIONS
@@ -18,14 +19,114 @@ export default function RegulationQA({ onBack, initialQuestion = '' }) {
   const [messages, setMessages] = useState([])
   const [input, setInput] = useState('')
   const [busy, setBusy] = useState(false)
+  const [pillBusy, setPillBusy] = useState(false)
   const endRef = useRef(null)
   const abortRef = useRef(null)
 
-  const recheck = async () => {
-    setStatus({ state: 'checking' })
-    const r = await checkLLM()
+  const applyCheck = (r) => {
     setStatus({ state: r.ok ? (r.hasModel ? 'ai' : 'nomodel') : 'offline', models: r.models })
   }
+
+  const recheck = async () => {
+    setStatus({ state: 'checking' })
+    applyCheck(await checkLLM())
+  }
+
+  const offerDownload = async (reason) => {
+    const msg =
+      (reason ? `${reason}\n\n` : '') +
+      'Kanana를 키지 못했습니다. Kanana를 다운로드 하시겠습니까?\n\n' +
+      '· 모델 약 4.9GB + 실행 엔진\n· 예상 시간: 회선에 따라 약 10~40분\n· 이 PC(로컬)에서만 설치됩니다'
+    if (!window.confirm(msg)) return
+    setPillBusy(true)
+    setStatus({ state: 'installing' })
+    const kicked = await setupAi()
+    if (!kicked) {
+      window.alert('AI 설치 API를 쓸 수 없어요. 2_시연_시작.bat 또는 npm run dev 로 이 PC에서 실행 중인지 확인해 주세요.')
+      setPillBusy(false)
+      await recheck()
+      return
+    }
+    if (kicked.ok === false && kicked.status === 409) {
+      window.alert(kicked.error || '다른 작업이 진행 중입니다.')
+    }
+    const done = await waitForAiJob((s) => {
+      if (s.job?.state === 'installing') setStatus({ state: 'installing' })
+    })
+    setPillBusy(false)
+    if (!done.ok) {
+      window.alert(`설치에 실패했어요. ${done.error || ''}`.trim())
+      await recheck()
+      return
+    }
+    // 설치 후 바로 기동
+    setStatus({ state: 'starting' })
+    setPillBusy(true)
+    await startAi()
+    await waitForAiJob((s) => {
+      if (s.job?.state === 'starting') setStatus({ state: 'starting' })
+    })
+    setPillBusy(false)
+    await recheck()
+  }
+
+  const onStatusClick = async () => {
+    if (pillBusy || status.state === 'checking' || status.state === 'starting' || status.state === 'stopping' || status.state === 'installing') return
+
+    if (status.state === 'ai') {
+      if (!window.confirm('Kanana를 해제하시겠습니까?\n(검색 모드로 전환됩니다)')) return
+      setPillBusy(true)
+      setStatus({ state: 'stopping' })
+      const kicked = await stopAi()
+      if (!kicked) {
+        window.alert('AI 제어 API를 쓸 수 없어요. 시연 창을 종료하면 AI도 함께 꺼집니다.')
+        setPillBusy(false)
+        await recheck()
+        return
+      }
+      await waitForAiJob((s) => {
+        if (s.job?.state === 'stopping') setStatus({ state: 'stopping' })
+      })
+      setPillBusy(false)
+      await recheck()
+      return
+    }
+
+    if (status.state === 'nomodel') {
+      await offerDownload('모델이 설치되어 있지 않아요.')
+      return
+    }
+
+    // offline / 검색 모드 → 켜기 시도
+    if (!window.confirm('Kanana를 작동시키겠습니까?')) return
+    setPillBusy(true)
+    setStatus({ state: 'starting' })
+    const ctrl = await getAiControl()
+    if (!ctrl) {
+      window.alert('AI 제어는 이 PC에서 2_시연_시작.bat(또는 npm run dev)로 실행 중일 때만 가능해요.')
+      setPillBusy(false)
+      await recheck()
+      return
+    }
+    const kicked = await startAi()
+    if (!kicked || kicked.ok === false) {
+      setPillBusy(false)
+      if (kicked?.status === 409) window.alert(kicked.error)
+      else await offerDownload()
+      return
+    }
+    const done = await waitForAiJob((s) => {
+      if (s.job?.state === 'starting') setStatus({ state: 'starting' })
+    })
+    setPillBusy(false)
+    const r = await checkLLM()
+    if (!r.ok || !r.hasModel) {
+      await offerDownload(done.error || 'Kanana를 시작하지 못했어요.')
+      return
+    }
+    applyCheck(r)
+  }
+
   useEffect(() => {
     recheck()
     return () => abortRef.current?.abort()
@@ -33,13 +134,13 @@ export default function RegulationQA({ onBack, initialQuestion = '' }) {
 
   // AI가 꺼져 있으면 8초마다 다시 확인 → 켜지는 즉시 'AI 연결됨'으로 전환
   useEffect(() => {
-    if (status.state === 'ai' || status.state === 'checking') return
+    if (status.state === 'ai' || status.state === 'checking' || status.state === 'starting' || status.state === 'stopping' || status.state === 'installing' || pillBusy) return
     const t = setInterval(async () => {
       const r = await checkLLM()
       if (r.ok) setStatus({ state: r.hasModel ? 'ai' : 'nomodel', models: r.models })
     }, 8000)
     return () => clearInterval(t)
-  }, [status.state])
+  }, [status.state, pillBusy])
 
   // 사이트 검색에서 '훈령 AI에게 묻기'로 들어오면 그 질문을 바로 물어봄 (1회)
   const askedInitial = useRef(false)
@@ -201,7 +302,7 @@ export default function RegulationQA({ onBack, initialQuestion = '' }) {
 
   return (
     <div className="flex flex-1 flex-col">
-      <TopBar onBack={onBack} title="훈령 AI 상담" right={<StatusPill status={status} onRetry={recheck} />} />
+      <TopBar onBack={onBack} title="훈령 AI 상담" right={<StatusPill status={status} busy={pillBusy} onClick={onStatusClick} />} />
 
       <div className="mx-auto flex w-full max-w-6xl flex-1 flex-col lg:grid lg:grid-cols-[320px_minmax(0,1fr)] lg:gap-8 lg:px-8 lg:py-8">
       {/* ── PC 왼쪽 사이드바: 소개 + 추천 질문 ── */}
@@ -332,16 +433,25 @@ function searchHighlights(m) {
   return out
 }
 
-function StatusPill({ status, onRetry }) {
+function StatusPill({ status, busy, onClick }) {
   const map = {
-    checking: ['확인 중', 'bg-navy-900/5 text-navy-500'],
-    ai: ['AI 연결됨', 'bg-emerald-50 text-emerald-700'],
-    nomodel: ['모델 없음', 'bg-amber-50 text-amber-700'],
-    offline: ['검색 모드', 'bg-navy-900/5 text-navy-500'],
+    checking: ['확인 중', 'bg-navy-900/5 text-navy-500', '상태 확인 중'],
+    starting: ['시작 중…', 'bg-amber-50 text-amber-700', 'Kanana 시작 중'],
+    stopping: ['종료 중…', 'bg-amber-50 text-amber-700', 'Kanana 종료 중'],
+    installing: ['설치 중…', 'bg-amber-50 text-amber-700', 'Kanana 다운로드·설치 중 (수 분~수십 분)'],
+    ai: ['AI 연결됨', 'bg-emerald-50 text-emerald-700', '클릭하면 Kanana를 끌 수 있어요'],
+    nomodel: ['모델 없음', 'bg-amber-50 text-amber-700', '클릭하면 Kanana를 다운로드할 수 있어요'],
+    offline: ['검색 모드', 'bg-navy-900/5 text-navy-500', '클릭하면 Kanana를 켤 수 있어요'],
   }
-  const [label, cls] = map[status.state]
+  const [label, cls, title] = map[status.state] || map.offline
   return (
-    <button onClick={onRetry} className={`mr-1 flex items-center gap-1 rounded-full px-2 py-1 text-[11px] font-bold ${cls}`} title="AI 연결 다시 확인">
+    <button
+      type="button"
+      disabled={busy || status.state === 'checking' || status.state === 'starting' || status.state === 'stopping' || status.state === 'installing'}
+      onClick={onClick}
+      className={`mr-1 flex items-center gap-1 rounded-full px-2 py-1 text-[11px] font-bold disabled:opacity-70 ${cls}`}
+      title={title}
+    >
       <span className={`size-1.5 rounded-full ${status.state === 'ai' ? 'bg-emerald-500' : 'bg-current opacity-60'}`} />
       {label}
     </button>
@@ -437,7 +547,7 @@ function Answer({ m }) {
         <div className="mt-2">
           <p className="mb-2 flex gap-1.5 rounded-xl bg-amber-50 px-3 py-2 text-[12px] leading-relaxed text-amber-800">
             <Icon name="Info" size={14} className="mt-0.5 shrink-0" />
-            {m.error ? 'AI 응답 중 연결이 끊겼어요. ' : 'AI가 꺼져 있어 '}조항 원문 발췌만 보여드려요. AI를 켜면 질문에 맞춰 풀어서 답해요. (2_시연_시작.bat)
+            {m.error ? 'AI 응답 중 연결이 끊겼어요. ' : 'AI가 꺼져 있어 '}조항 원문 발췌만 보여드려요. 상단 「검색 모드」를 눌러 Kanana를 켤 수 있어요.
           </p>
           <p className="text-[14px] leading-relaxed text-navy-900">관련 조항에서 핵심 내용을 찾았어요.</p>
           {searchHighlights(m).map(({ src, lines }) => (

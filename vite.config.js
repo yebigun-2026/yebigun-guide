@@ -3,6 +3,7 @@ import react from '@vitejs/plugin-react'
 import tailwindcss from '@tailwindcss/vite'
 import os from 'node:os'
 import http from 'node:http'
+import { aiControlPlugin } from './scripts/ai-control-plugin.js'
 
 // 이 PC의 내부망(와이파이) 주소 — QR 공유 시 같은 와이파이의 휴대폰이 접속할 주소로 사용
 // 가상 어댑터(WSL·VirtualBox·VPN 등)는 피하고 Wi-Fi > 이더넷 순으로 고름
@@ -41,7 +42,7 @@ const proxy = {
 // base: './' → 빌드 결과물(dist)을 어떤 경로에 두어도 동작하도록 상대경로 사용
 export default defineConfig({
   base: './',
-  plugins: [react(), tailwindcss()],
+  plugins: [react(), tailwindcss(), aiControlPlugin()],
   define: { __LAN_HOST__: JSON.stringify(lanHost()) },
   server: { host: true, port: 5173, proxy },
   preview: { host: true, port: 4173, proxy },

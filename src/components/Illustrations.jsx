@@ -1,5 +1,5 @@
 // 직접 그린 SVG 일러스트 (외부 이미지·인터넷 없이 동작, 국방 팔레트)
-// 준비물 체크리스트(ItemArt)와 보상 계산기(ProgramArt·DaysGrid·CoinsArt)에서 사용
+// 준비물 체크리스트(ItemArt)와 보상 계산기(ProgramArt·CoinsArt·TrainingSquad)에서 사용
 const C = {
   olive: '#344536',
   green: '#4D6247',
@@ -133,10 +133,12 @@ export function ItemArt({ id, size = 56, className = '' }) {
 }
 
 // ── 보상 계산기: 활동 형태 일러스트 (단기 = 달력에 며칠, 장기 = 몇 달 연속) ──
-export function ProgramArt({ id, active = false, size = 64 }) {
+// size 생략 시 부모 크기에 맞춤 (width/height 100%)
+export function ProgramArt({ id, active = false, size, className = '' }) {
   const accent = active ? C.sand : C.green
+  const dims = size != null ? { width: size, height: size } : { width: '100%', height: '100%' }
   return (
-    <svg viewBox="0 0 64 64" width={size} height={size} aria-hidden="true">
+    <svg viewBox="0 0 64 64" {...dims} className={className || undefined} aria-hidden="true">
       <rect width="64" height="64" rx="14" fill={active ? 'rgba(255,255,255,.12)' : C.sandXL} />
       <rect x="10" y="14" width="44" height="38" rx="4" fill={C.white} stroke={active ? C.sandL : C.olive} strokeWidth="2" />
       <rect x="10" y="14" width="44" height="9" rx="3" fill={active ? C.sand : C.olive} />
@@ -148,37 +150,6 @@ export function ProgramArt({ id, active = false, size = 64 }) {
         return <rect key={i} x={x} y={y} width="6" height="4" rx="1" fill={on ? accent : '#e6e8e0'} />
       })}
     </svg>
-  )
-}
-
-// ── 보상 계산기: 참여 일수 시각화 (한 칸 = 1일) ──
-export function DaysGrid({ days, max }) {
-  const cols = 30
-  return (
-    <div className="mt-4" aria-label={`${max}일 중 ${days}일 참여`}>
-      <div className="grid gap-[3px]" style={{ gridTemplateColumns: `repeat(${cols}, minmax(0, 1fr))` }}>
-        {Array.from({ length: max }, (_, i) => (
-          <span
-            key={i}
-            className={`aspect-square rounded-[2px] transition-colors duration-200 ${i < days ? 'bg-brand-500' : 'bg-brand-100'}`}
-            style={i < days && (i + 1) % 30 === 0 ? { background: '#B39A68' } : undefined}
-          />
-        ))}
-      </div>
-      <div className="mt-1.5 flex items-center justify-between text-[11.5px] font-semibold text-navy-500">
-        <span className="flex items-center gap-1">
-          <span className="inline-block size-2.5 rounded-[2px] bg-brand-500" /> 한 칸 = 1일
-          {max > 60 && (
-            <>
-              <span className="ml-2 inline-block size-2.5 rounded-[2px]" style={{ background: '#B39A68' }} /> 30일마다
-            </>
-          )}
-        </span>
-        <span>
-          {days} / {max}일
-        </span>
-      </div>
-    </div>
   )
 }
 
@@ -200,3 +171,5 @@ export function CoinsArt({ size = 56 }) {
     </svg>
   )
 }
+
+export { TrainingSquad } from './TrainingSoldiers.jsx'

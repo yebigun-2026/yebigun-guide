@@ -1,4 +1,4 @@
-﻿# ============================================================
+# ============================================================
 #  로컬 AI 공통 설정 (setup-ai / start-ai / stop-ai 가 함께 사용)
 #  - 모든 파일은 이 ai 폴더 안에만 저장됩니다. (PC 전역 설치 없음)
 # ============================================================
@@ -61,8 +61,8 @@ function Show-AiStatus {
     $pct = if ($total -gt 0) { [math]::Round($vram / $total * 100) } else { 0 }
     Write-Host ("  모델 크기 {0:N1}GB 중 그래픽카드에 {1:N1}GB ({2}%) / 문맥 {3}" -f ($total/1GB), ($vram/1GB), $pct, $m.context_length)
     if ($pct -ge 99) { Write-Ok '100% 그래픽카드(GPU)에서 실행 중 — 정상' }
-    elseif ($pct -gt 0) { Write-Warn2 "일부($([int](100-$pct))%)가 CPU에서 실행 중이라 느릴 수 있어요. 다른 프로그램(게임, PyCharm 학습, 크롬 탭 등)을 닫고 3_AI_끄기 → 2_시연_시작 을 다시 실행하세요." }
-    else { Write-Warn2 '그래픽카드를 쓰지 못하고 CPU로만 실행 중이에요. NVIDIA 드라이버를 확인하세요.' }
+    elseif ($pct -gt 0) { Write-Warn2 "일부($([int](100-$pct))%)가 CPU에서 실행 중이라 느릴 수 있어요. 다른 프로그램을 닫고 시연을 다시 시작해 보세요." }
+    else { Write-Warn2 'GPU 없음 → CPU 모드로 동작합니다. (느릴 수 있어요. NVIDIA 드라이버를 확인하세요.)' }
 }
 
 function Test-Ollama {

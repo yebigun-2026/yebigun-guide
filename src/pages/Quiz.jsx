@@ -1,19 +1,22 @@
 import { useEffect, useRef, useState } from 'react'
 import Icon from '../components/Icon.jsx'
 import { TopBar } from '../components/Layout.jsx'
-import { questions } from '../data/content.js'
+import { QUIZ_LENGTH, QUIZ_STEP_LABELS, getQuizQuestion, questions } from '../data/content.js'
 
 export default function Quiz({ step, answers, direction, onAnswer, onBack, onNext }) {
-  const q = questions[step - 1]
+  const q = getQuizQuestion(step, answers)
   const [picked, setPicked] = useState(answers[q.id] ?? null)
   const timer = useRef()
 
+  // step/문항이 바뀔 때만 선택 표시 동기화 (answers 변경 시 타이머를 지우면 다음 단계로 못 넘어감)
   useEffect(() => {
     setPicked(answers[q.id] ?? null)
-    return () => clearTimeout(timer.current)
-  }, [q.id]) // eslint-disable-line react-hooks/exhaustive-deps
+  }, [step, q.id]) // eslint-disable-line react-hooks/exhaustive-deps
+
+  useEffect(() => () => clearTimeout(timer.current), [])
 
   const select = (value) => {
+    if (picked === value && timer.current) return
     setPicked(value)
     onAnswer(q.id, value)
     clearTimeout(timer.current)
@@ -21,7 +24,7 @@ export default function Quiz({ step, answers, direction, onAnswer, onBack, onNex
     timer.current = setTimeout(onNext, 320)
   }
 
-  const progress = (step / questions.length) * 100
+  const progress = (step / QUIZ_LENGTH) * 100
 
   return (
     <div className="flex flex-1 flex-col">
@@ -29,8 +32,7 @@ export default function Quiz({ step, answers, direction, onAnswer, onBack, onNex
         onBack={onBack}
         title="내 혜택 찾기"
         right={
-          // 진행 단계: 점 3개 + 남은 시간 (경로 줄에 '1 / 3' 숫자 대신)
-          <span className="flex items-center gap-2 pr-2 text-[12px] font-semibold text-navy-500" aria-label={`질문 ${questions.length}개 중 ${step}번째`}>
+          <span className="flex items-center gap-2 pr-2 text-[12px] font-semibold text-navy-500" aria-label={`질문 ${QUIZ_LENGTH}개 중 ${step}번째`}>
             <span className="flex gap-1" aria-hidden="true">
               {questions.map((x, i) => (
                 <span key={x.id} className={`h-1.5 rounded-full transition-all ${i < step ? 'w-4 bg-brand-500' : 'w-1.5 bg-navy-300/50'}`} />
@@ -48,30 +50,30 @@ export default function Quiz({ step, answers, direction, onAnswer, onBack, onNex
           />
         </div>
         <div className="mt-2 flex justify-between">
-          {questions.map((x, i) => (
+          {QUIZ_STEP_LABELS.map((label, i) => (
             <span
-              key={x.id}
+              key={label}
               className={`text-[11px] font-semibold lg:text-[13px] ${i < step ? 'text-brand-500' : 'text-navy-300'}`}
             >
               <span className="mr-1 tabular-nums text-sand-600">0{i + 1}</span>
-              {['생활', '관심 혜택', '활동 방식'][i]}
+              {label}
             </span>
           ))}
         </div>
       </div>
 
       <main
-        key={q.id}
+        key={`${step}-${q.id}-${answers.life || ''}-${answers.interest || ''}`}
         className={`${direction === 'back' ? 'animate-slide-right' : 'animate-slide-left'} mx-auto w-full max-w-4xl flex-1 px-4 pb-10 pt-8 lg:px-8 lg:pt-12`}
       >
         <p className="eyebrow">Question 0{step}</p>
         <h1 className="mt-1 whitespace-pre-line text-[26px] font-extrabold leading-snug tracking-tight lg:whitespace-normal lg:text-[36px]">{q.title}</h1>
         <p className="mt-2 text-[15px] text-navy-500">{q.subtitle}</p>
 
-        <div className={`mt-7 grid gap-3 lg:mt-10 lg:gap-4 ${q.options.length === 4 ? 'grid-cols-2 lg:grid-cols-4' : 'grid-cols-1 lg:grid-cols-3'}`}>
+        <div className={`mt-7 grid gap-3 lg:mt-10 lg:gap-4 ${q.options.length >= 4 ? 'grid-cols-2 lg:grid-cols-4' : 'grid-cols-1 lg:grid-cols-3'}`}>
           {q.options.map((o, i) => {
             const active = picked === o.value
-            const grid = q.options.length === 4
+            const grid = q.options.length >= 4
             return (
               <button
                 key={o.value}

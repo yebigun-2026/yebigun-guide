@@ -18,16 +18,25 @@ AI가 꺼져 있으면 ②③만으로 관련 조항 핵심 문장을 보여주�
 - 실행 엔진: Ollama (휴대용 zip, `ai/runtime/`), 모델 저장: `ai/store/`
 - 포트 11435 (다른 Ollama와 충돌 방지), 웹에서는 `/ollama` 경로로 중계 (`vite.config.js`)
 
+### 로컬에서 AI 켜기·끄기·설치 (시연 PC 전용)
+
+훈령 AI 상담 상단 StatusPill(「검색 모드」 / 「AI 연결됨」)을 누르면 확인 후 Kanana를 켜거나 끌 수 있고, 모델이 없으면 다운로드를 제안합니다.
+
+- 동작 경로: 브라우저 → Vite `/api/ai/*` → PowerShell(`ai/start-ai.ps1` 등). `2_시연_시작.bat` 또는 `npm run dev`로 **이 PC에서 Vite가 떠 있을 때만** 동작합니다.
+- POST는 localhost만 허용합니다. 같은 Wi‑Fi 휴대폰에서는 on/off·다운로드가 되지 않습니다.
+- `2_시연_시작.bat` 창을 닫거나 Ctrl+C 하면 웹과 함께 로컬 AI·감시 프로그램도 종료됩니다.
+- **공개 서버 정적 배포에는 이 제어 API가 없습니다.** (서버 배포는 이 프로젝트 시연 범위 밖)
+
 ### 모델 교체
 
-`ai/config.ps1`(다운로드 주소) · `ai/Modelfile`(FROM 파일) · `src/data/llm.json`(model) 을 함께 수정 → `1_처음_설치.bat` 재실행.
+`ai/config.ps1`(다운로드 주소) · `ai/Modelfile`(FROM 파일) · `src/data/llm.json`(model) 을 함께 수정 → `1_처음_설치.bat`에서 Kanana 설치(Y) 또는 화면에서 다운로드.
 더 가벼운 대안: 네이버 HyperCLOVA X SEED 3B.
 
 ## 6GB 그래픽카드 최적화
 
 - 문맥 3072 — `src/data/llm.json` · `ai/config.ps1` · `ai/Modelfile` **세 곳이 같아야** 모델 재로드가 없습니다.
 - 동시 처리 1개, Flash Attention, 대화 메모리 8비트 압축
-- 시연 전 다른 프로그램을 닫고 `4_AI_상태확인.bat` 으로 GPU 비율 확인
+- GPU가 없으면 CPU 모드로 동작합니다. 시연 전 다른 프로그램을 닫으면 더 안정적입니다.
 
 ## 시연 안정화 장치
 
