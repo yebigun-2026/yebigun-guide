@@ -27,10 +27,5 @@
       "defaultDays": 60,
       "quickDays": [30, 60, 90, 180]
     }
-  ],
-  "fun": [
-    { "id": "chicken", "label": "치킨", "unit": "마리", "price": 23000 },
-    { "id": "coffee", "label": "아메리카노", "unit": "잔", "price": 4700 },
-    { "id": "rent", "label": "월세(60만원 가정)", "unit": "개월", "price": 600000 }
   ]
 }

@@ -3,16 +3,17 @@ import Icon from '../components/Icon.jsx'
 import DroneBanner from '../components/DroneBanner.jsx'
 import { Container, PrimaryButton } from '../components/Layout.jsx'
 import useCountUp from '../components/useCountUp.js'
+import { ItemArt } from '../components/Illustrations.jsx'
 import { faqs } from '../data/content.js'
 import { checklist } from '../data/training.js'
 import { programs } from '../lib/recommend.js'
 import { manwon, number } from '../lib/format.js'
 import rewards from '../data/rewards.json'
 
-// 메인 장점: 로그인·개인정보 부담 없음
+// 메인 장점: 로그인·개인정보 부담 없음 (고대비 샌드 카드로 시인성 확보)
 const PROMISES = [
-  { t: '로그인', d: '회원가입·본인인증 없이 바로 써요' },
-  { t: '개인정보', d: '이름·연락처·주민번호를 묻지 않아요' },
+  { t: '로그인', d: '회원가입·본인인증 없이 바로 써요', icon: 'Lock' },
+  { t: '개인정보', d: '이름·연락처·주민번호를 묻지 않아요', icon: 'ShieldCheck' },
 ]
 
 export default function Landing({ onStart, onSimulator, onTraining, onQA }) {
@@ -31,12 +32,12 @@ export default function Landing({ onStart, onSimulator, onTraining, onQA }) {
           <div className="lg:grid lg:grid-cols-[1.25fr_1fr] lg:items-end lg:gap-12">
             <div>
               <p className="eyebrow !text-sand-300 lg:mt-2">Reserve Forces Guide</p>
-              <h1 className="animate-fade-up mt-2 text-[28px] font-extrabold leading-[1.28] tracking-tight [animation-delay:80ms] lg:text-[44px]">
+              <h1 className="animate-fade-up mt-2 text-[28px] font-extrabold leading-[1.28] tracking-tight text-white [animation-delay:80ms] lg:text-[44px]">
                 예비군, 챙길 건 챙기고
                 <br />
                 <span className="text-sand-300">받을 건 받자</span>
               </h1>
-              <p className="animate-fade-up mt-3 text-[15px] text-white/70 [animation-delay:120ms] lg:text-[17px]">
+              <p className="animate-fade-up mt-3 text-[15px] leading-relaxed text-white/90 [animation-delay:120ms] lg:text-[17px]">
                 훈련 준비물부터 상비예비군 혜택, 훈령 궁금증까지 한곳에서 알려드려요.
               </p>
             </div>
@@ -46,17 +47,22 @@ export default function Landing({ onStart, onSimulator, onTraining, onQA }) {
                 {PROMISES.map((x) => (
                   <div
                     key={x.t}
-                    className="rounded-2xl border border-sand-500/50 bg-sand-500/[0.12] p-3.5 lg:p-5"
+                    className="relative overflow-hidden rounded-2xl border border-sand-500/45 bg-white/[0.08] p-3.5 text-white shadow-[0_8px_24px_rgba(0,0,0,.22)] ring-1 ring-sand-300/30 backdrop-blur-sm lg:p-5"
                   >
-                    <p className="flex items-center gap-2 text-[22px] font-extrabold leading-none text-white lg:text-[30px]">
-                      {x.t}
-                      <span className="text-[26px] font-black text-sand-300 lg:text-[36px]">✕</span>
-                    </p>
-                    <p className="mt-2 text-[12px] leading-snug text-sand-100/75 lg:text-[13.5px]">{x.d}</p>
+                    <div className="flex items-start justify-between gap-2">
+                      <span className="grid size-9 place-items-center rounded-xl bg-sand-500 text-navy-950 lg:size-10">
+                        <Icon name={x.icon} size={18} />
+                      </span>
+                      <span className="rounded-md bg-sand-500 px-2 py-1 text-[13px] font-black tracking-tight text-navy-950 lg:text-[15px]">
+                        {x.t} <span className="text-navy-900">✕</span>
+                      </span>
+                    </div>
+                    <p className="mt-3 text-[13.5px] font-extrabold leading-snug text-sand-100 lg:text-[15px]">{x.d}</p>
                   </div>
                 ))}
               </div>
-              <p className="mt-2.5 flex items-center justify-center gap-1.5 text-[12.5px] font-semibold text-sand-200/90 lg:justify-start">
+              <p className="mt-3 flex items-center justify-center gap-1.5 rounded-xl bg-white/10 px-3 py-2 text-[13px] font-bold text-sand-100 ring-1 ring-sand-500/40 lg:justify-start">
+                <Icon name="Zap" size={14} className="text-sand-300" />
                 열자마자 바로 · 질문은 단 3개, 30초
               </p>
             </div>
@@ -228,12 +234,12 @@ function PrepCard({ onTraining }) {
       <p className="mt-3 text-[19px] font-extrabold leading-snug lg:text-[22px]">훈련 전날, 이것만은 꼭 챙기세요</p>
       <ul className="mt-4 space-y-2">
         {must.map((c) => (
-          <li key={c.id} className="flex items-center gap-3 rounded-xl bg-white/[0.07] px-3 py-2.5">
-            <span className="grid size-5 shrink-0 place-items-center rounded-md bg-sand-500 text-navy-950">
-              <Icon name="Check" size={13} strokeWidth={3} />
+          <li key={c.id} className="flex items-center gap-3 rounded-xl bg-white/[0.07] px-2.5 py-2">
+            <ItemArt id={c.id} size={44} className="shrink-0" />
+            <span className="min-w-0 flex-1">
+              <span className="block text-[14.5px] font-bold leading-snug">{c.label}</span>
+              <span className="mt-0.5 block text-[12px] leading-snug text-sand-100/80">{c.desc}</span>
             </span>
-            <span className="flex-1 text-[14.5px] font-bold">{c.label}</span>
-            <span className="text-[11.5px] text-white/55">{c.desc}</span>
           </li>
         ))}
       </ul>
