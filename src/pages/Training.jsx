@@ -4,7 +4,7 @@ import Icon from '../components/Icon.jsx'
 import { PrimaryButton, TopBar } from '../components/Layout.jsx'
 import { Toast } from '../components/Effects.jsx'
 import { ItemArt } from '../components/Illustrations.jsx'
-import { checklist, eHealth, loginServices, tips, trainingGroups, trainingMeta } from '../data/training.js'
+import { checklist, eHealth, tips, trainingGroups, trainingMeta } from '../data/training.js'
 
 export default function Training({ onBack, onStart, onQA }) {
   const [groupId, setGroupId] = useState(trainingGroups[0].id)
@@ -31,6 +31,52 @@ export default function Training({ onBack, onStart, onQA }) {
       if (!wasDone && nowDone) setToast('필수 준비물 완료! 훈련 잘 다녀오세요')
       return next
     })
+  // 전자 문진 · 준비 팁 카드: PC는 왼쪽 열, 모바일은 체크리스트 아래에 같은 카드를 보여줌
+  // 전자 문진 (로그인 없이, 실제 연결은 추후)
+  const ehealthCard = (cls) => (
+    <section className={`mt-4 rounded-3xl bg-white p-5 shadow-sm ring-1 ring-navy-900/5 ${cls}`}>
+      <div className="flex items-start gap-3">
+        <span className="grid size-11 shrink-0 place-items-center rounded-2xl bg-brand-50 text-brand-500">
+          <Icon name="Stethoscope" size={22} />
+        </span>
+        <div className="flex-1">
+          <div className="flex flex-wrap items-center gap-1.5">
+            <h2 className="text-[16px] font-bold">{eHealth.title}</h2>
+            <span className="rounded-full bg-sand-50 px-2 py-0.5 text-[11px] font-bold text-sand-700">로그인 없이</span>
+          </div>
+          <p className="mt-0.5 text-[12.5px] text-navy-500">{eHealth.desc}</p>
+        </div>
+      </div>
+      <ul className="mt-3 flex flex-wrap gap-1.5">
+        {eHealth.points.map((t) => (
+          <li key={t} className="flex items-center gap-1 rounded-full bg-surface px-2.5 py-1 text-[12px] font-semibold text-navy-700">
+            <Icon name="Check" size={12} strokeWidth={3} className="text-brand-500" /> {t}
+          </li>
+        ))}
+      </ul>
+      <button
+        onClick={() => setModal({ ...eHealth, icon: 'Stethoscope', kind: 'ehealth' })}
+        className="mt-4 flex w-full items-center justify-center gap-2 rounded-2xl bg-brand-500 py-3.5 text-[15px] font-bold text-white shadow-[0_5px_0_-1px_#b39a68] transition hover:bg-brand-600 active:translate-y-px"
+      >
+        <Icon name="ClipboardList" size={17} /> 전자 문진표 작성하기
+      </button>
+    </section>
+  )
+  // 훈련 준비 팁 (미리 할 일 + 당일) · PC에서는 남는 높이를 채워 양쪽 열 높이를 맞춤
+  const tipsCard = (cls) => (
+    <section className={`mt-4 flex-col rounded-3xl bg-white p-5 shadow-sm ring-1 ring-navy-900/5 lg:flex-1 ${cls}`}>
+      <h2 className="text-[16px] font-bold">훈련 준비 꿀팁</h2>
+      <div className="mt-3 grid flex-1 auto-rows-fr grid-cols-2 gap-2">
+        {tips.map((t) => (
+          <div key={t.title} className="rounded-2xl bg-surface p-3.5">
+            <Icon name={t.icon} size={18} className="text-brand-500" />
+            <p className="mt-2 text-[13.5px] font-bold leading-snug">{t.title}</p>
+            <p className="mt-0.5 text-[12px] leading-relaxed text-navy-500">{t.desc}</p>
+          </div>
+        ))}
+      </div>
+    </section>
+  )
 
   return (
     <div className="flex flex-1 flex-col">
@@ -101,6 +147,26 @@ export default function Training({ onBack, onStart, onQA }) {
           </div>
         </section>
 
+        {ehealthCard('hidden lg:block')}
+        {tipsCard('hidden lg:flex')}
+        </div>
+
+        <div className="flex flex-col">
+        {/* ── 훈령 AI 상담 진입 (PC: 오른쪽 맨 위) ── */}
+        <button
+          onClick={onQA}
+          className="hidden w-full items-center lg:flex gap-3 rounded-2xl bg-navy-900 px-4 py-3.5 text-left text-white shadow-lg shadow-navy-900/20 transition active:scale-[0.99]"
+        >
+          <span className="grid size-10 shrink-0 place-items-center rounded-xl bg-brand-500">
+            <Icon name="MessageCircle" size={20} />
+          </span>
+          <span className="flex-1">
+            <span className="block text-[15px] font-bold">훈령 AI에게 물어보기</span>
+            <span className="block text-[12px] text-white/65">"늦으면 어떻게 돼요?" 훈령 근거로 답해드려요</span>
+          </span>
+          <Icon name="ArrowRight" size={18} className="text-white/60" />
+        </button>
+
         {/* ── 준비물 체크리스트: 필수 / 선택 구분 ── */}
         <section className="mt-4 lg:flex-1 rounded-3xl bg-white p-5 shadow-sm ring-1 ring-navy-900/5">
           <div className="flex items-center justify-between">
@@ -154,93 +220,8 @@ export default function Training({ onBack, onStart, onQA }) {
             ))}
           </div>
         </section>
-        </div>
-
-        <div className="flex flex-col">
-        {/* ── 훈령 AI 상담 진입 (PC: 오른쪽 맨 위) ── */}
-        <button
-          onClick={onQA}
-          className="hidden w-full items-center lg:flex gap-3 rounded-2xl bg-navy-900 px-4 py-3.5 text-left text-white shadow-lg shadow-navy-900/20 transition active:scale-[0.99]"
-        >
-          <span className="grid size-10 shrink-0 place-items-center rounded-xl bg-brand-500">
-            <Icon name="MessageCircle" size={20} />
-          </span>
-          <span className="flex-1">
-            <span className="block text-[15px] font-bold">훈령 AI에게 물어보기</span>
-            <span className="block text-[12px] text-white/65">"늦으면 어떻게 돼요?" 훈령 근거로 답해드려요</span>
-          </span>
-          <Icon name="ArrowRight" size={18} className="text-white/60" />
-        </button>
-
-        {/* ── 전자 문진 (로그인 없이, 실제 연결은 추후) ── */}
-        <section className="mt-4 rounded-3xl bg-white p-5 shadow-sm ring-1 ring-navy-900/5">
-          <div className="flex items-start gap-3">
-            <span className="grid size-11 shrink-0 place-items-center rounded-2xl bg-brand-50 text-brand-500">
-              <Icon name="Stethoscope" size={22} />
-            </span>
-            <div className="flex-1">
-              <div className="flex flex-wrap items-center gap-1.5">
-                <h2 className="text-[16px] font-bold">{eHealth.title}</h2>
-                <span className="rounded-full bg-sand-50 px-2 py-0.5 text-[11px] font-bold text-sand-700">로그인 없이</span>
-              </div>
-              <p className="mt-0.5 text-[12.5px] text-navy-500">{eHealth.desc}</p>
-            </div>
-          </div>
-          <ul className="mt-3 flex flex-wrap gap-1.5">
-            {eHealth.points.map((t) => (
-              <li key={t} className="flex items-center gap-1 rounded-full bg-surface px-2.5 py-1 text-[12px] font-semibold text-navy-700">
-                <Icon name="Check" size={12} strokeWidth={3} className="text-brand-500" /> {t}
-              </li>
-            ))}
-          </ul>
-          <button
-            onClick={() => setModal({ ...eHealth, icon: 'Stethoscope', kind: 'ehealth' })}
-            className="mt-4 flex w-full items-center justify-center gap-2 rounded-2xl bg-brand-500 py-3.5 text-[15px] font-bold text-white shadow-[0_5px_0_-1px_#b39a68] transition hover:bg-brand-600 active:translate-y-px"
-          >
-            <Icon name="ClipboardList" size={17} /> 전자 문진표 작성하기
-          </button>
-        </section>
-
-        {/* ── 당일 팁 ── */}
-        <section className="mt-4 rounded-3xl bg-white p-5 shadow-sm ring-1 ring-navy-900/5">
-          <h2 className="text-[16px] font-bold">훈련 당일 꿀팁</h2>
-          <div className="mt-3 grid grid-cols-2 gap-2">
-            {tips.map((t) => (
-              <div key={t.title} className="rounded-2xl bg-surface p-3.5">
-                <Icon name={t.icon} size={18} className="text-brand-500" />
-                <p className="mt-2 text-[13.5px] font-bold leading-snug">{t.title}</p>
-                <p className="mt-0.5 text-[12px] leading-relaxed text-navy-500">{t.desc}</p>
-              </div>
-            ))}
-          </div>
-        </section>
-
-        {/* ── 로그인 필요 서비스 (버튼만, 향후 연동) ── */}
-        <section className="mt-4 flex flex-col rounded-3xl bg-navy-900 p-5 text-white lg:flex-1">
-          <div className="flex items-center justify-between">
-            <h2 className="text-[16px] font-bold">내 훈련 정보</h2>
-            <span className="flex items-center gap-1 rounded-full bg-white/10 px-2 py-0.5 text-[11px] font-bold text-white/80">
-              <Icon name="Lock" size={11} /> 로그인 필요
-            </span>
-          </div>
-          <p className="mt-0.5 text-[12px] text-white/60">예비군 앱 연동 시 제공 예정 서비스</p>
-          <div className="mt-3 grid flex-1 auto-rows-fr grid-cols-2 gap-2">
-            {loginServices.map((s) => (
-              <button
-                key={s.id}
-                onClick={() => setModal(s)}
-                className="rounded-2xl bg-white/[0.07] p-3.5 text-left ring-1 ring-white/10 transition hover:bg-white/10 active:scale-[0.98]"
-              >
-                <div className="flex items-center justify-between">
-                  <Icon name={s.icon} size={18} className="text-brand-200" />
-                  <Icon name="Lock" size={12} className="text-white/40" />
-                </div>
-                <p className="mt-2 text-[13.5px] font-bold">{s.title}</p>
-                <p className="mt-0.5 text-[11.5px] text-white/55">{s.desc}</p>
-              </button>
-            ))}
-          </div>
-        </section>
+        {ehealthCard('lg:hidden')}
+        {tipsCard('flex lg:hidden')}
 
         {/* ── 혜택 연결 (교차 홍보) ── */}
         <button
@@ -263,7 +244,7 @@ export default function Training({ onBack, onStart, onQA }) {
         </p>
       </main>
 
-      {/* ── 연동 예정 안내 모달 ── */}
+      {/* ── 전자 문진 안내 모달 ── */}
       {modal &&
         createPortal(
         <div className="fixed inset-0 z-50 flex items-end justify-center bg-navy-950/40 md:items-center" onClick={() => setModal(null)}>
@@ -278,26 +259,12 @@ export default function Training({ onBack, onStart, onQA }) {
             </span>
             <h3 className="mt-4 text-[19px] font-extrabold">{modal.title}</h3>
             <p className="mt-1 text-[13px] font-semibold text-brand-600">{modal.desc}</p>
-            {modal.kind === 'ehealth' ? (
-              <>
-                <p className="mt-2 text-[14px] leading-relaxed text-navy-500">
-                  로그인 없이 휴대폰으로 작성하는 <b className="text-navy-900">훈련 전 건강 상태 문진</b>이에요. 미리 작성해 두면 훈련장에서 기다리는 시간이 줄어요.
-                </p>
-                <div className="mt-4 flex items-center gap-2 rounded-2xl bg-amber-50 p-3 text-[12px] text-amber-800">
-                  <Icon name="Info" size={14} className="shrink-0" /> {modal.note}
-                </div>
-              </>
-            ) : (
-              <>
-                <p className="mt-2 text-[14px] leading-relaxed text-navy-500">
-                  본인 확인(로그인)이 필요한 서비스예요. 향후 <b className="text-navy-900">예비군 앱·홈페이지와 연동</b>하면 이 화면에서
-                  바로 확인할 수 있어요.
-                </p>
-                <div className="mt-4 flex items-center gap-2 rounded-2xl bg-amber-50 p-3 text-[12px] text-amber-800">
-                  <Icon name="Info" size={14} className="shrink-0" /> 공모전 시연용 버전에서는 로그인 기능을 제공하지 않아요.
-                </div>
-              </>
-            )}
+            <p className="mt-2 text-[14px] leading-relaxed text-navy-500">
+              로그인 없이 휴대폰으로 작성하는 <b className="text-navy-900">훈련 전 건강 상태 문진</b>이에요. 미리 작성해 두면 훈련장에서 기다리는 시간이 줄어요.
+            </p>
+            <div className="mt-4 flex items-center gap-2 rounded-2xl bg-amber-50 p-3 text-[12px] text-amber-800">
+              <Icon name="Info" size={14} className="shrink-0" /> {modal.note}
+            </div>
             <PrimaryButton className="mt-5" onClick={() => setModal(null)}>
               확인
             </PrimaryButton>

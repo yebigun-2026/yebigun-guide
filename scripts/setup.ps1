@@ -1,4 +1,4 @@
-# '1_처음_설치.bat' 이 실행하는 스크립트: 웹 패키지 설치 + (선택) 로컬 AI 설치
+﻿# '1_처음_설치.bat' 이 실행하는 스크립트: 웹 패키지 설치 + (선택) 로컬 AI 설치
 $ErrorActionPreference = 'Stop'
 $Project = Split-Path -Parent $PSScriptRoot
 . (Join-Path $Project 'ai\config.ps1')

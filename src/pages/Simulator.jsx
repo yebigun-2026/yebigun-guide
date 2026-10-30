@@ -1,41 +1,40 @@
-import { useEffect, useState } from 'react'
+import { useEffect, useRef, useState } from 'react'
 import Icon from '../components/Icon.jsx'
 import { PrimaryButton, SecondaryButton, TopBar } from '../components/Layout.jsx'
-import useCountUp from '../components/useCountUp.js'
-import { CoinsArt, ProgramArt, TrainingSquad } from '../components/Illustrations.jsx'
+import RewardCalculator from '../components/RewardCalculator.jsx'
+import { ProgramArt, TrainingSquad } from '../components/Illustrations.jsx'
 import rewards from '../data/rewards.json'
 import { OFFICIAL_URL } from '../data/content.js'
 import { getProgram, programs } from '../lib/recommend.js'
 import { manwon, won } from '../lib/format.js'
 
-export default function Simulator({ initialProgram, onBack, onHome, hasResult }) {
+export default function Simulator({ initialProgram, initialDays, onBack, onHome, hasResult }) {
   const [pid, setPid] = useState(getProgram(initialProgram).id)
   const program = getProgram(pid)
-  const [days, setDays] = useState(program.defaultDays)
-  const [input, setInput] = useState(String(program.defaultDays))
+  // 자가진단에서 넘어오면 고른 일수로 시작 (조절은 그대로)
+  const startDays = (p) => {
+    const d = Number(initialDays)
+    return p.id === getProgram(initialProgram).id && d >= p.minDays && d <= p.maxDays ? d : p.defaultDays
+  }
+  const [days, setDays] = useState(() => startDays(program))
 
-  // 활동 형태를 바꾸면 기본 일수로 초기화
+  // 활동 형태를 바꾸면 그 형태의 시작 일수로
+  const first = useRef(true)
   useEffect(() => {
-    setDays(program.defaultDays)
-    setInput(String(program.defaultDays))
+    if (first.current) {
+      first.current = false
+      return
+    }
+    setDays(startDays(program))
   }, [pid]) // eslint-disable-line react-hooks/exhaustive-deps
 
-  const clamp = (n) => Math.min(program.maxDays, Math.max(program.minDays, n))
-  const applyDays = (n) => {
-    const v = clamp(Math.round(n))
-    setDays(v)
-    setInput(String(v))
-  }
-
   const total = days * program.dailyRate
-  const animated = useCountUp(total, 600)
-  const fill = ((days - program.minDays) / (program.maxDays - program.minDays)) * 100
   const { hoursPerDay, minimumWageHourly } = rewards.meta
   const monthly = days >= 30 ? total / (days / 30) : null
 
   return (
     <div className="flex flex-1 flex-col">
-      <TopBar onBack={onBack} title="보상 시뮬레이터" />
+      <TopBar onBack={onBack} title="보상 계산기" />
 
       <main className="animate-page-in mx-auto w-full max-w-6xl flex-1 px-4 pb-6 lg:px-8 lg:pb-14 lg:pt-8">
         <p className="eyebrow pt-4 lg:pt-0">Reward simulator</p>
@@ -72,85 +71,7 @@ export default function Simulator({ initialProgram, onBack, onHome, hasResult })
               ))}
             </div>
 
-            <section className="rounded-3xl bg-white p-5 text-center shadow-sm ring-1 ring-navy-900/5">
-              <p className="text-[13px] font-semibold text-navy-500">
-                {program.name} · {days}일 참여 시 예상 훈련보상비
-              </p>
-              <div className="mt-2 flex items-center justify-center gap-2 lg:gap-3">
-                <CoinsArt size={44} />
-                <p className="text-[38px] font-extrabold tracking-tight text-brand-500 tabular-nums lg:text-[52px]">
-                  {won(Math.round(animated / 1000) * 1000)}
-                </p>
-              </div>
-              <p className="text-[13px] text-navy-500">
-                1일 {won(program.dailyRate)} × {days}일
-              </p>
-
-              <div className="mt-6">
-                <input
-                  type="range"
-                  className="slider"
-                  min={program.minDays}
-                  max={program.maxDays}
-                  value={days}
-                  onChange={(e) => applyDays(Number(e.target.value))}
-                  style={{ '--fill': `${fill}%` }}
-                  aria-label="참여 일수"
-                />
-                <div className="mt-2 flex justify-between text-[11px] font-semibold text-navy-300">
-                  <span>{program.minDays}일</span>
-                  <span>{program.maxDays}일</span>
-                </div>
-              </div>
-
-              <div className="mt-4 flex items-center justify-center gap-2">
-                <button
-                  onClick={() => applyDays(days - 1)}
-                  className="grid size-11 place-items-center rounded-xl bg-surface text-xl font-bold text-navy-700 active:scale-90"
-                  aria-label="하루 줄이기"
-                >
-                  −
-                </button>
-                <label className="flex items-center gap-1 rounded-xl bg-surface px-3 py-2">
-                  <input
-                    type="number"
-                    inputMode="numeric"
-                    value={input}
-                    min={program.minDays}
-                    max={program.maxDays}
-                    onChange={(e) => {
-                      setInput(e.target.value)
-                      const n = Number(e.target.value)
-                      if (e.target.value !== '' && !Number.isNaN(n)) setDays(clamp(n))
-                    }}
-                    onBlur={() => applyDays(Number(input) || program.minDays)}
-                    className="w-14 bg-transparent text-center text-[18px] font-extrabold outline-none"
-                    aria-label="참여 일수 입력"
-                  />
-                  <span className="text-[14px] font-semibold text-navy-500">일</span>
-                </label>
-                <button
-                  onClick={() => applyDays(days + 1)}
-                  className="grid size-11 place-items-center rounded-xl bg-surface text-xl font-bold text-navy-700 active:scale-90"
-                  aria-label="하루 늘리기"
-                >
-                  +
-                </button>
-              </div>
-              <div className="mt-3 flex flex-wrap justify-center gap-1.5">
-                {program.quickDays.map((d) => (
-                  <button
-                    key={d}
-                    onClick={() => applyDays(d)}
-                    className={`rounded-full px-3 py-1.5 text-[12.5px] font-bold transition ${
-                      days === d ? 'bg-brand-500 text-white' : 'bg-brand-50 text-brand-600'
-                    }`}
-                  >
-                    {d}일
-                  </button>
-                ))}
-              </div>
-            </section>
+            <RewardCalculator program={program} days={days} onDays={setDays} />
           </div>
 
           {/* ── 오른쪽: 체감 환산 · 안내 · CTA ── */}
@@ -190,7 +111,7 @@ export default function Simulator({ initialProgram, onBack, onHome, hasResult })
               <PrimaryButton onClick={() => window.open(OFFICIAL_URL, '_blank', 'noopener')}>
                 공식 홈페이지에서 모집 공고 보기 <Icon name="ExternalLink" size={18} />
               </PrimaryButton>
-              <SecondaryButton onClick={onHome}>{hasResult ? '내 결과로 돌아가기' : '30초 만에 내 혜택 알아보기'}</SecondaryButton>
+              <SecondaryButton onClick={onHome}>{hasResult ? '내 결과로 돌아가기' : '30초 만에 나도 해당될까 확인'}</SecondaryButton>
             </div>
           </div>
         </div>
@@ -200,7 +121,7 @@ export default function Simulator({ initialProgram, onBack, onHome, hasResult })
         <PrimaryButton shine onClick={() => window.open(OFFICIAL_URL, '_blank', 'noopener')}>
           공식 홈페이지에서 모집 공고 보기 <Icon name="ExternalLink" size={18} />
         </PrimaryButton>
-        <SecondaryButton onClick={onHome}>{hasResult ? '내 결과로 돌아가기' : '30초 만에 내 혜택 알아보기'}</SecondaryButton>
+        <SecondaryButton onClick={onHome}>{hasResult ? '내 결과로 돌아가기' : '30초 만에 나도 해당될까 확인'}</SecondaryButton>
       </div>
     </div>
   )

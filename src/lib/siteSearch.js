@@ -3,7 +3,7 @@
 // ★ 기능을 새로 추가하면 아래 SOURCES 에 항목만 더하면 검색에 자동으로 나와요.
 //   { type, title, desc, to, keywords }  → type 은 GROUPS 의 키 중 하나
 import { benefits, faqs, programInfo } from '../data/content.js'
-import { checklist, eHealth, loginServices, tips, trainingGroups } from '../data/training.js'
+import { checklist, eHealth, tips, trainingGroups } from '../data/training.js'
 import { relevance, search as searchRegulations } from './search.js'
 import { FACTS } from './facts.js'
 
@@ -17,9 +17,9 @@ export const GROUPS = {
 
 const PAGES = [
   { title: '첫 화면', desc: '예비군 길잡이 홈', to: '/', keywords: '홈 메인 처음' },
-  { title: '내 혜택 찾기', desc: '질문 3개로 나에게 맞는 혜택 확인', to: '/quiz/1', keywords: '혜택 퀴즈 테스트 맞춤 추천 상비예비군 지원' },
+  { title: '상비예비군 자가진단', desc: '질문 3개로 지원 가능성과 예상 보상 확인', to: '/quiz/1', keywords: '혜택 찾기 퀴즈 테스트 맞춤 추천 상비예비군 지원 자격 나이 보상' },
   { title: '보상 계산기', desc: '활동 일수별 예상 보상 계산', to: '/simulator?p=long', keywords: '보상 계산 돈 금액 훈련보상비 일당 수입 얼마' },
-  { title: '훈련 가이드', desc: '연차별 훈련·준비물 체크리스트·당일 팁', to: '/training', keywords: '훈련 준비물 체크리스트 연차 동원 기본 작계 학생' },
+  { title: '훈련 가이드', desc: '연차별 훈련·준비물 체크리스트·훈련 준비 팁', to: '/training', keywords: '훈련 준비물 체크리스트 연차 동원 기본 작계 학생' },
   { title: '개선 건의', desc: '로그인 없이 익명으로 제도·서비스 개선 의견 보내기', to: '/suggest', keywords: '건의 의견 제안 불편 개선 민원 신고' },
   { title: '훈령 AI 상담', desc: '훈령을 근거로 쉬운 말로 답변', to: '/qa', keywords: '챗봇 질문 상담 AI 훈령 규정 물어보기' },
 ]
@@ -34,7 +34,7 @@ export const SOURCES = [
     to: '/training',
     keywords: `준비물 챙길 것 지참 ${c.group}`,
   })),
-  ...tips.map((t) => ({ type: 'training', title: t.title, desc: t.desc, to: '/training', keywords: '팁 당일 훈련' })),
+  ...tips.map((t) => ({ type: 'training', title: t.title, desc: t.desc, to: '/training', keywords: '팁 꿀팁 준비 당일 훈련' })),
   ...trainingGroups.flatMap((g) =>
     g.items.map((t) => ({
       type: 'training',
@@ -45,7 +45,6 @@ export const SOURCES = [
     })),
   ),
   { type: 'training', title: eHealth.title, desc: eHealth.desc, to: '/training', keywords: '문진 문진표 건강 전자문진 로그인 없이' },
-  ...loginServices.map((s) => ({ type: 'training', title: s.title, desc: `${s.desc} · 로그인 필요(연동 예정)`, to: '/training', keywords: '로그인 연동 예비군앱' })),
   ...benefits.map((b) => ({ type: 'benefit', title: b.title, desc: b.desc, to: '/quiz/1', keywords: `혜택 상비예비군 ${b.tag}` })),
   ...Object.entries(programInfo).map(([id, p]) => ({
     type: 'benefit',

@@ -21,7 +21,10 @@ export default function Quiz({ step, answers, direction, onAnswer, onBack, onNex
     onAnswer(q.id, value)
     clearTimeout(timer.current)
     // 선택 피드백을 잠깐 보여준 뒤 자동으로 다음 질문
-    timer.current = setTimeout(onNext, 320)
+    timer.current = setTimeout(() => {
+      timer.current = null // 다시 진단할 때 같은 답을 골라도 넘어가도록
+      onNext()
+    }, 320)
   }
 
   const progress = (step / QUIZ_LENGTH) * 100
@@ -30,7 +33,7 @@ export default function Quiz({ step, answers, direction, onAnswer, onBack, onNex
     <div className="flex flex-1 flex-col">
       <TopBar
         onBack={onBack}
-        title="내 혜택 찾기"
+        title="상비예비군 자가진단"
         right={
           <span className="flex items-center gap-2 pr-2 text-[12px] font-semibold text-navy-500" aria-label={`질문 ${QUIZ_LENGTH}개 중 ${step}번째`}>
             <span className="flex gap-1" aria-hidden="true">
@@ -63,7 +66,7 @@ export default function Quiz({ step, answers, direction, onAnswer, onBack, onNex
       </div>
 
       <main
-        key={`${step}-${q.id}-${answers.life || ''}-${answers.interest || ''}`}
+        key={`${step}-${q.id}`}
         className={`${direction === 'back' ? 'animate-slide-right' : 'animate-slide-left'} mx-auto w-full max-w-4xl flex-1 px-4 pb-10 pt-8 lg:px-8 lg:pt-12`}
       >
         <p className="eyebrow">Question 0{step}</p>

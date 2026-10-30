@@ -1,7 +1,7 @@
 import { useEffect, useState } from 'react'
 import Icon from '../components/Icon.jsx'
 
-const STEPS = ['선택한 생활 패턴 확인 중', '관심 혜택 우선순위 정리 중', '맞춤 결과 카드 준비 중']
+const STEPS = ['전역 신분·나이 기준 확인 중', '참여 시간에 맞는 활동 찾는 중', '예상 보상 계산 중']
 
 // 결과 직전 "분석 중" 화면 — 기대감을 높이는 연출 (실제 분석 시간은 필요 없음)
 export default function Analyzing({ onDone }) {

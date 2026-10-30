@@ -14,7 +14,7 @@ import { isComplete } from './lib/recommend.js'
 import { questions } from './data/content.js'
 
 // 답변은 새로고침 대비 sessionStorage에만 임시 보관 (서버 전송 없음, 탭 닫으면 삭제)
-const KEY = 'hb-answers-v3' // 혜택 전용 Q2·표 (훈령 근거)
+const KEY = 'hb-answers-v4' // 상비예비군 자가진단 (신분·나이·시간)
 const loadAnswers = () => {
   try {
     return JSON.parse(sessionStorage.getItem(KEY)) ?? {}
@@ -37,18 +37,14 @@ export default function App() {
   }, [answers])
 
   const setAnswer = useCallback((id, value) => {
-    setAnswers((a) => {
-      if (id === 'life') return { life: value }
-      if (id === 'interest') return { life: a.life, interest: value }
-      return { ...a, [id]: value }
-    })
+    setAnswers((a) => ({ ...a, [id]: value }))
   }, [])
   const restart = () => {
     dirRef.current = 'forward'
     setAnswers({})
     navigate('/quiz/1')
   }
-  const goSimulator = (pid) => navigate(`/simulator?p=${pid}`)
+  const goSimulator = (pid, days) => navigate(`/simulator?p=${pid}${days ? `&d=${days}` : ''}`)
   const finishAnalyzing = useCallback(() => navigate('/result', { replace: true }), [])
 
   // 결과 페이지에 답변 없이 들어오면 첫 질문으로
@@ -90,15 +86,15 @@ export default function App() {
           }}
           onRestart={restart}
           onSimulator={goSimulator}
-          onTraining={() => navigate('/training')}
         />
       )
     } else if (path === '/simulator') {
       const done = isComplete(answers)
       page = (
         <Simulator
-          key={query.get('p')}
+          key={`${query.get('p')}-${query.get('d')}`}
           initialProgram={query.get('p') ?? 'long'}
+          initialDays={query.get('d')}
           hasResult={done}
           onBack={() => (window.history.length > 1 ? window.history.back() : navigate('/'))}
           onHome={() => navigate(done ? '/result' : '/quiz/1')}

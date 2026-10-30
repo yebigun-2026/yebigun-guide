@@ -49,21 +49,12 @@ export const checklist = [
   { id: 'clothes', group: '2박 3일 숙영 시', label: '속옷 · 양말 여벌', desc: '동원훈련 Ⅰ형 대상자', icon: 'Backpack', only: 'y1-4' },
 ]
 
-// 훈련 당일 팁
+// 훈련 준비 팁 (미리 할 일 + 당일)
 export const tips = [
   { icon: 'Clock', title: '20~30분 일찍 도착', desc: '지각하면 입소가 안 되거나 불참 처리될 수 있어요.' },
   { icon: 'Shirt', title: '군복이 없다면 미리 대여', desc: '피복 대여는 최소 일주일 전에 확인하세요.' },
   { icon: 'Utensils', title: '점심은 훈련장에서', desc: '급식(도시락·식권 등)이 제공돼요. 2026년 급식비 기준 9천원.' },
   { icon: 'Info', title: '최종 기준은 통지서', desc: '훈련 시간·감면 여부는 본인 소집 통지서를 우선하세요.' },
-]
-
-// 로그인이 필요한 서비스 (예비군 앱/홈페이지 연동 시 제공 예정 — 지금은 버튼만)
-export const loginServices = [
-  { id: 'schedule', icon: 'CalendarCheck', title: '내 훈련 일정 조회', desc: '날짜 · 장소 · 입소 시간' },
-  { id: 'lunch', icon: 'Utensils', title: '훈련장 점심 메뉴', desc: '당일 급식 정보' },
-  { id: 'pledge', icon: 'PenLine', title: '서약서 제출', desc: '보안 · 안전 서약 전자 제출' },
-  { id: 'pay', icon: 'Wallet', title: '훈련비 지급 확인', desc: '지급 내역 · 일자' },
-  { id: 'bell', icon: 'Bell', title: '훈련 알림 받기', desc: '전날 · 당일 알림' },
 ]
 
 // 전자 문진 (로그인 없이 작성 — 실제 서비스 연결은 추후, 지금은 버튼과 안내만)

@@ -1,6 +1,6 @@
-// 규칙 기반 추천·유형 안내 (자격 판정 아님)
+// 상비예비군 자가진단 규칙 (자격 판정 아님 — 공고 기준 안내)
 import rewards from '../data/rewards.json'
-import { buildGuideBenefitTable, personas, programInfo } from '../data/content.js'
+import { programInfo, timeOption } from '../data/content.js'
 
 export const programs = rewards.programs.map((p) => ({
   ...p,
@@ -10,144 +10,64 @@ export const programs = rewards.programs.map((p) => ({
 
 export const getProgram = (id) => programs.find((p) => p.id === id) ?? programs[0]
 
-export const isComplete = (a) => Boolean(a?.life && a?.interest && a?.style)
+export const isComplete = (a) => Boolean(a?.status && a?.age && a?.time)
 
-const DAYS_BY_STYLE = {
-  days_15: 15,
-  days_30: 30,
-  days_40: 40,
-  days_60: 60,
-  days_90: 90,
-  days_180: 180,
-  weekend_pref: 15,
-  weekend_pay: 15,
-  weekend_rhythm: 15,
-  weekday: 15,
-}
+const STATUS_LABEL = { enlisted: '병', nco: '부사관', officer: '장교·준사관', other: '보충역·복무 중' }
+const AGE_LABEL = { u40: '만 40세 이하', '41_50': '만 41~50세', o51: '만 51세 이상' }
 
-const INTEREST_COPY = {
-  pay_support: { label: '참가비·지원', line: '참가비(훈련비·급식·교통) 기준으로 정리했어요.' },
-  convenience: { label: '일정 선택 편의', line: '자율·전국·휴일 신청 편의를 강조했어요.' },
-  pay: { label: '참가비', line: '참가비 기준으로 표를 맞춰 드렸어요.' },
-  pay_by_type: { label: 'Ⅰ·Ⅱ형 지급', line: 'Ⅰ·Ⅱ형 참가비 지급 구성을 강조했어요.' },
-  curious_standing: { label: '상비예비군', line: '상비예비군 소집·훈련비 안내를 먼저 볼게요.' },
-  short: { label: '단기 소집', line: '단기 상비예비군(연 30일 이내) 기준으로 보여드릴게요.' },
-  long: { label: '장기 소집', line: '장기 상비예비군(30일 초과~180일) 기준으로 보여드릴게요.' },
-  weekend: { label: '주말·휴일', line: '휴일 소집 리듬을 먼저 볼게요.' },
-  welfare: { label: '복지·보상', line: '훈련비·공고 복지·선발을 먼저 볼게요.' },
-  unsure: { label: '비교', line: '단기·장기를 나란히 비교해 볼게요.' },
-}
-
-const GUIDE_SECTION = {
-  pay_support: ['table', 'tips'],
-  convenience: ['table', 'tips'],
-  pay: ['table', 'tips'],
-  pay_by_type: ['table', 'tips'],
-}
-
-function scoreStanding(interest, style) {
-  let shortScore = 50
-  let longScore = 50
-  if (interest === 'short' || interest === 'weekend') shortScore += 35
-  if (interest === 'long') longScore += 35
-  if (interest === 'unsure' || interest === 'welfare' || interest === 'curious_standing') {
-    shortScore += 15
-    longScore += 15
+/**
+ * Q1(신분)+Q2(나이) → 지원 가능성 3단계
+ *  ok    : 기본 조건에 해당
+ *  check : 공고에서 확인 필요 (간부 연령 상한은 계급별로 다름)
+ *  no    : 지금은 대상이 아님 (안내만)
+ */
+function eligibility(status, age) {
+  if (status === 'other') {
+    return {
+      level: 'no',
+      title: '현역 복무를 마친\n예비역 중에서 선발해요',
+      desc: '사회복무요원 등 보충역은 대상이 아닌 것으로 보여요. 아직 복무 중이라면 전역 후 지원할 수 있어요. 정확한 대상은 모집 공고에서 확인하세요.',
+    }
   }
-  if (['days_40', 'days_60', 'days_90', 'days_180', 'long'].includes(style)) longScore += 20
-  if (['days_15', 'days_30', 'weekday', 'weekend_pref', 'weekend_pay', 'weekend_rhythm', 'short'].includes(style)) {
-    shortScore += 20
+  if (status === 'enlisted' && age !== 'u40') {
+    return {
+      level: 'no',
+      title: '병은 만 40세까지\n지원할 수 있어요',
+      desc: '아쉽지만 병 출신은 지원 연령을 넘었어요. 주변 예비군 친구에게 알려 주세요.',
+    }
   }
-  if (style === 'compare' || style === 'unsure') {
-    shortScore += 10
-    longScore += 10
+  if (status !== 'enlisted' && age !== 'u40') {
+    return {
+      level: 'check',
+      title: '지원할 수 있을지도 몰라요\n계급별 나이 기준을 확인하세요',
+      desc: '간부는 계급마다 지원 연령 상한이 달라요. 모집 공고에서 내 계급 기준을 확인하세요.',
+    }
   }
-  if (style === 'pay_focus') longScore += 8
-  if (style === 'px_focus' || style === 'apply_focus') {
-    shortScore += 5
-    longScore += 5
+  return {
+    level: 'ok',
+    title: '상비예비군\n기본 조건에 해당해요',
+    desc: '예비역이고 나이 기준에 맞아요. 이제 가까운 부대에 내 특기와 맞는 자리가 있는지 공고에서 확인해 보세요.',
   }
-
-  return programs
-    .map((p) => ({
-      ...p,
-      fit: Math.min(98, p.id === 'short' ? shortScore : longScore),
-    }))
-    .sort((a, b) => b.fit - a.fit)
 }
 
-function preferredDays(style, primaryId) {
-  if (DAYS_BY_STYLE[style] != null) return DAYS_BY_STYLE[style]
-  return primaryId === 'long' ? 60 : 15
-}
-
-function standingSectionOrder(mappedInterest, style) {
-  if (mappedInterest === 'welfare' || style === 'px_focus') return ['table', 'benefits', 'programs', 'reward', 'conditions']
-  if (mappedInterest === 'long') return ['table', 'reward', 'programs', 'benefits', 'conditions']
-  const days = DAYS_BY_STYLE[style]
-  if (days != null && days > 30) return ['table', 'reward', 'programs', 'benefits', 'conditions']
-  return ['table', 'programs', 'reward', 'benefits', 'conditions']
+function reasonText(level, t, primary) {
+  if (level === 'no') return `${t.label} 참여하는 ${primary.name}은 이런 활동이에요. 해당되는 친구에게 알려 주세요.`
+  if (primary.id === 'short') return `${t.label}이면 단기 상비예비군이 맞아요. 월 1~2일 수준이라 일과 함께하기 좋아요.`
+  return `${t.label}이면 장기 상비예비군이 맞아요. 몇 달 집중해서 참여하는 방식이에요.`
 }
 
 export function getRecommendation(answers) {
-  const { life, interest, style } = answers
-  const persona = personas[life] ?? personas.standing
-  const interestMeta = INTEREST_COPY[interest] ?? { label: '관심사', line: '선택하신 내용을 기준으로 정리했어요.' }
-
-  // 상비 경로: Q1 상비이거나 Q2에서 상비 관심
-  if (life === 'standing' || interest === 'curious_standing') {
-    const mappedInterest =
-      interest === 'curious_standing'
-        ? style === 'long'
-          ? 'long'
-          : style === 'short'
-            ? 'short'
-            : 'unsure'
-        : interest
-    const scored = scoreStanding(mappedInterest, style)
-    const primary = scored[0]
-    return {
-      mode: 'standing',
-      resultTitle: '나의 혜택 결과',
-      persona:
-        life === 'standing'
-          ? persona
-          : {
-              ...persona,
-              headline: '상비예비군도\n함께 알아보면 좋아요',
-              hook: '선택하신 유형 혜택과 함께, 상비예비군 단기·장기 소집·훈련비도 참고해 보세요.',
-            },
-      primary,
-      programs: scored,
-      preferredDays: preferredDays(style, primary.id),
-      sectionOrder: standingSectionOrder(mappedInterest, style),
-      interest: INTEREST_COPY[mappedInterest] ?? interestMeta,
-      compareBoth: mappedInterest === 'unsure' || style === 'compare' || style === 'unsure',
-      benefitTable: ((life === 'standing' ? persona : personas.standing).benefitTable ?? []).map((row) => ({
-        ...row,
-        highlight: false,
-      })),
-      focusLine: null,
-      showTrainingLink: life !== 'standing',
-    }
-  }
-
-  const { rows, focusLine } = buildGuideBenefitTable(life, interest, style)
+  const { status, age, time } = answers
+  const t = timeOption(time) ?? timeOption('m1')
+  const primary = getProgram(t.program)
+  const elig = eligibility(status, age)
   return {
-    mode: 'guide',
-    resultTitle: '나의 혜택 결과',
-    persona,
-    primary: programs[0],
-    programs: [],
-    preferredDays: null,
-    sectionOrder: GUIDE_SECTION[interest] ?? ['table', 'tips'],
-    interest: {
-      ...interestMeta,
-      line: focusLine || interestMeta.line,
-    },
-    compareBoth: false,
-    benefitTable: rows,
-    focusLine,
-    showTrainingLink: true,
+    eligibility: elig,
+    statusLabel: STATUS_LABEL[status] ?? '',
+    ageLabel: AGE_LABEL[age] ?? '',
+    timeLabel: t.label,
+    primary,
+    days: t.days,
+    reason: reasonText(elig.level, t, primary),
   }
 }

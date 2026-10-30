@@ -1,4 +1,4 @@
-# '2_시연_시작.bat' 이 실행하는 스크립트: (선택) 로컬 AI → 웹 빌드 → 브라우저
+﻿# '2_시연_시작.bat' 이 실행하는 스크립트: (선택) 로컬 AI → 웹 빌드 → 브라우저
 # 창을 닫거나 Ctrl+C 하면 AI·감시 프로그램도 함께 종료됩니다.
 $ErrorActionPreference = 'Stop'
 $Project = Split-Path -Parent $PSScriptRoot

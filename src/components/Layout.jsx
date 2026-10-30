@@ -6,7 +6,7 @@ import SiteSearch from './SiteSearch.jsx'
 
 // 상단 메뉴 (PC: 가로 메뉴 / 모바일: 펼침 메뉴)
 const NAV = [
-  { to: '/quiz/1', match: ['/quiz', '/analyzing', '/result'], label: '내 혜택 찾기', icon: 'Gift' },
+  { to: '/quiz/1', match: ['/quiz', '/analyzing', '/result'], label: '상비예비군 진단', icon: 'Gift' },
   { to: '/simulator?p=long', match: ['/simulator'], label: '보상 계산기', icon: 'Calculator' },
   { to: '/training', match: ['/training'], label: '훈련 가이드', icon: 'Backpack' },
   { to: '/qa', match: ['/qa'], label: '훈령 AI 상담', icon: 'MessageCircle' },

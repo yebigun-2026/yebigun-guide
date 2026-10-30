@@ -1,4 +1,4 @@
-# 로컬 AI 서버 켜기 + 모델 미리 올려두기 (인터넷 불필요)
+﻿# 로컬 AI 서버 켜기 + 모델 미리 올려두기 (인터넷 불필요)
 $ErrorActionPreference = 'Stop'
 . (Join-Path $PSScriptRoot 'config.ps1')
 
