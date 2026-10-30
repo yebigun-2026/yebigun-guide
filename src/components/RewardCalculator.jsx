@@ -70,7 +70,7 @@ export default function RewardCalculator({ program, days, onDays, className = ''
             onChange={(e) => {
               setInput(e.target.value)
               const n = Number(e.target.value)
-              if (e.target.value !== '' && !Number.isNaN(n)) onDays(clamp(n))
+              if (e.target.value !== '' && !Number.isNaN(n)) onDays(clamp(Math.round(n))) // 활동 일수는 정수만
             }}
             onBlur={() => applyDays(Number(input) || program.minDays)}
             className="w-14 bg-transparent text-center text-[18px] font-extrabold outline-none"

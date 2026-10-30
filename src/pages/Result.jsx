@@ -213,7 +213,7 @@ export default function Result({ answers, onBack, onRestart, onSimulator }) {
             <Icon name="Info" size={16} className="mt-0.5 shrink-0" />
             <p>
               판정이 아닌 안내예요. 2026년 모집 공고 요약과 「예비군 교육훈련 훈령」을 기준으로 정리했고, 선발 여부·금액·혜택은 공고마다 다를 수 있어요.
-              답변은 저장·전송되지 않아요.
+              답변은 서버로 보내지 않고, 이 브라우저에만 잠시 보관돼요.
             </p>
           </div>
         </div>

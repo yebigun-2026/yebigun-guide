@@ -115,7 +115,7 @@ export default function Quiz({ step, answers, direction, onAnswer, onBack, onNex
         </div>
 
         <p className="mt-8 flex items-center justify-center gap-1.5 text-[12px] text-navy-300">
-          <Icon name="ShieldCheck" size={14} /> 선택한 답변은 저장·전송되지 않아요
+          <Icon name="ShieldCheck" size={14} /> 선택한 답변은 서버로 전송되지 않아요
         </p>
       </main>
     </div>
